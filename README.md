@@ -1,103 +1,84 @@
-# VISTA-VLM V7.3: Vision Intelligence through Spatial and Textual Alignment
+# VISTA-VLM V7.4: Vision Intelligence through Spatial and Textual Alignment
 
 [![CI](https://github.com/ASstyles/VISTA-VLM/actions/workflows/ci.yml/badge.svg)](https://github.com/ASstyles/VISTA-VLM/actions)
-[![Version](https://img.shields.io/badge/version-7.3.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
+[![Version](https://img.shields.io/badge/version-7.4.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.14-blue.svg)](https://www.python.org/)
 [![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0%2B-red.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Safety: Advisory Only](https://img.shields.io/badge/Safety-Non--Safety%20Advisory%20Only-yellow.svg)](docs/SAFETY_OPERATIONS.md)
 
-An end-to-end industrial visual anomaly detection, dense localization, and multimodal interpretation framework. **VISTA-VLM V7.3** integrates an authentic, SHA-256-verified **pretrained DINOv2 ViT-S/14** backbone (`facebook/dinov2-small`, pinned revision `ed25f3a31f01632728cabb09d1542f84ab7b0056`), **per-block L2-normalized** multi-scale nominal coreset memory bank with **smooth monotonic exponential calibration** (`exp_monotonic`), **Global-Local FiLM** conditioning, progressive **Squeeze-and-Excitation (SE)** segmentation decoder with lateral skips, unified `compute_image_anomaly_score()` lifecycle, split-conformal finite-sample calibration, Ledoit-Wolf Mahalanobis OOD detection, and risk-constrained selective human escalation (`ACCEPT`, `REJECT`, `HOLD`, `QUARANTINE`, `HUMAN_REVIEW`).
+An end-to-end industrial visual anomaly detection, dense localization, and multimodal verification framework. **VISTA-VLM V7.4** pairs SHA-256-verified **pretrained DINOv2 ViT-S/14** (`facebook/dinov2-small`) with SHA-256-verified **pretrained CLIP ViT-B/16** (`openai/clip-vit-base-patch16`, lazy-loaded), multi-scale L2-normalized `[4, 8, 12]` coreset memory scoring, an authoritative hierarchical-bootstrap reporting pipeline (`vista_vlm/evaluation/reporting.py`), canonical binary mask preprocessing, split-conformal calibration, exact Clopper-Pearson selective-risk gating, hardened FastAPI endpoints, and a schema-aligned React/TypeScript Studio.
 
 > [!CAUTION]
-> **Functional Safety Mandate**: VISTA-VLM V7.3 is classified strictly as **non-safety-related advisory quality inspection software**. No Safety Integrity Level (SIL under IEC 61508) or Performance Level (PL under ISO 13849-1) certification is claimed or implied. VISTA-VLM must **NEVER** serve as the primary protective measure against machinery hazards or be wired into emergency-stop (E-Stop) loops, light curtains, or safety interlocks without independent, certified hardware controllers. See [`docs/SAFETY_OPERATIONS.md`](docs/SAFETY_OPERATIONS.md).
+> **Functional Safety Mandate**: VISTA-VLM V7.4 is strictly **non-safety-related advisory quality inspection software**. No SIL (IEC 61508) or PL (ISO 13849-1) certification is claimed or implied. It must **NEVER** replace E-Stops, light curtains, or certified safety interlocks. See [`docs/SAFETY_OPERATIONS.md`](docs/SAFETY_OPERATIONS.md).
 
 ---
 
-## What's New in V7.3
+## What's New in V7.4
 
-- **Authentic Pretrained DINOv2 ViT-S/14 (`PretrainedDINOv2Backbone`)**: Replaced V7.2's empty `_load_pretrained()` random stub with a strict adapter wrapping `transformers.Dinov2Model` (`facebook/dinov2-small`, rev `ed25f3a31f`, `model.safetensors` SHA-256 `ae1e99fc...`, `22,056,576` params, `trust_remote_code=False`, 0 missing/unexpected keys, `cos >= 1.00000` parity vs eager reference). Defaults to `pretrained=True` with **no silent random fallback**.
-- **Genuine Real Industrial Dataset Acquired & Verified (VisA)**: Downloaded and deep-scanned official Amazon Science **`VisA_20220922`** (`12/12` categories, `10,821` real images, `1,200` masks, `0` corrupt/missing, `CC BY 4.0`, official `split_csv/1cls.csv`). Fixed three real-data defects: VisA 12 vs 11 categories, wrong legacy SHA-256/license metadata, and a critical silent mask-zeroing bug in `transforms.py` for uint8 instance-ID PNG masks.
-- **Memory Calibration & Multi-Scale Normalization Fixes**: Diagnosed `linear_clamp` saturation collapse on pretrained DINOv2 distances (`IoU 0.0000 -> 0.2846`) and Block 12 norm dominance (`blocks_4_8_l2norm`: `AUPRO 0.9937`, `IoU 0.3559`, `Dice 0.5250` on synthetic `bottle` ablation). Defaulted to `calibration_mode="exp_monotonic"` and `memory_l2_normalize=True`.
-- **Pretrained Inference Optimization**: Verified `sdpa` attention cuts pretrained DINOv2 CPU P50 by **38.44%** vs eager (`1165.65 -> 717.61 ms`) and P95 by **14.0%** vs V7.2 (`914.08 -> 786.14 ms`) with exact numerical parity (`cos = 1.000001`). Rejected deprecated CPU dynamic INT8 quantization after measuring memory bloat and score drift.
-- **Immutable 24-Field Research Provenance**: Replaced V7.2's ambiguous `source_commit` with `vista_vlm/utils/provenance.py`, separating model commit, evaluation commit, backbone revision/SHA-256, dataset manifest hash, calibration hash, and `git_dirty`/`is_provisional`.
-- **Resource-Safe Training Upgrades**: Added differential `backbone_lr`, optional `unfreeze_last_n_blocks`, and `grad_accum_steps` to `VISTATrainer` for 4 GB VRAM and CPU environments.
-- **Transparency Disclosure**: `vista_vlm/models/backbones/clip_vision.py` (CLIP verifier / WinCLIP baseline) remains randomly initialized in V7.3; only DINOv2 is pretrained.
-
----
-
-## Qualification Gate Status Matrix (V7.3)
-
-| Gate | Acceptance Requirement | Status | Measured Evidence |
-|---|---|:---:|---|
-| **Gate A** | Engineering, tests, packaging & CI | `PASS` | Ruff 0 errors, Studio build clean, DINOv2 verification `7/7`, provenance/datasets `10/10`, full suite verified (see [V7_3_FINAL_VERIFICATION.md](reports/V7_3_FINAL_VERIFICATION.md)). |
-| **Gate B** | Genuine industrial dataset validation | `PARTIAL` | VisA (`12/12`, `10,821` imgs, `CC BY 4.0`, SHA-256 `2eb8690c...`) verified. MVTec AD (reg required), BTAD (DNS fail), MPDD (manual GitHub download) remain unacquired. |
-| **Gate C** | Detection & localization on real data | `FAIL` | Real VisA 3-cat pilot (`candle`, `capsules`, `pcb1`, `N_train=30`, provisional): **AUPRO `0.9430 >= 0.92`**, Image AUROC `0.8933` (`<0.98`), Pixel AUROC `0.9803` (`<0.99`), IoU `0.1963` (`<0.68`), Dice `0.3249` (`<0.80`), FAR `18.33%` (`>5%`). |
-| **Gate D** | Independent selective-risk validation | `FAIL` | `NO_VALID_OPERATING_POINT` on `candle`/`capsules`; `pcb1` `0/20` FP (`ub95=13.91%`, requires `N>=299`). |
-| **Gate E** | Inference latency (`<100 ms` P95 target HW) | `FAIL` | CPU pretrained SDPA warm P50 `717.61 ms`, P95 `786.14 ms` (`1.38 FPS`). GPU/ONNX/TensorRT `NOT RUN`. |
-| **Gate F** | Physical industrial pilot | `BLOCKED` | Requires physical site camera/PLC deployment and shadow-mode validation. |
-| **Gate G** | Functional safety boundary | `RESTRICTED_ADVISORY_ONLY` | Non-safety-related advisory software. No SIL/PL certification claimed. |
-
-_Note: Historical PR #5 (V7.2) was merged into `main` as `4db70aff0595aea7d72bab8cef3a6d1165f67e08`._
+- **Authentic Pretrained CLIP ViT-B/16 (`PretrainedCLIPModel`)**: Replaced V7.3's randomly initialized custom encoders and ASCII tokenizer with verified official `openai/clip-vit-base-patch16` (`rev=57c216476e`, SHA-256 `ec89c7b09c74...`, `398/398` tensors loaded, `0` missing/unexpected keys, official `CLIPTokenizer`, lazy-loaded, no silent random fallback). Evaluated on **360 real VisA images** across all 12 categories (Template A macro AUROC **`0.7078`**, Template B `0.5167`, zero-shot 12-cat accuracy **`49.72%`**).
+- **Authoritative Scientific Reporting Pipeline (`vista_vlm/evaluation/reporting.py`)**: Fixes V7.3's Gate B contradiction and pooled-vs-macro bootstrap conflation with strict schema validation, **1,000-resample hierarchical category-stratified bootstrap**, paired model comparisons (Wilcoxon + paired bootstrap delta CI), sample-weighted metrics, and deterministic Gate A–G recomputation.
+- **Full 12-Category Real VisA Qualification (5 Seeds, RTX 2050 GPU)**: Evaluated **`1,730` untouched real test images** across **all 12/12 VisA categories** (`official_visa_split_csv`, `CC BY 4.0` reconciled). Macro FAR dropped from `18.33%` (V7.3 pilot) to **`4.81%`** (clears `<= 5%` target); 5-seed (`42–46`) stability **`0.9407 ± 0.0020`** Image AUROC / **`0.9830 ± 0.0002`** Pixel AUROC. Beats PatchCore on all 4 localization metrics (`+0.0249` Pix AUROC, `+0.0324` AUPRO, `+0.0379` IoU, `+0.0353` Dice) and PaDiM on **`12/12` categories** (`p = 0.000488`).
+- **RTX 2050 GPU Execution & Profiling**: Built isolated Python 3.12 CUDA 12.4 environment (`.venv-cuda`, `torch 2.6.0+cu124`). Measured **50-warmup / 200-iter** `sdpa_fp16_autocast` (`237.02 ms` P50, `249.66 ms` P95, `4.32 FPS`, `186.02 MB` VRAM, `cos=1.000000`, **`3.50×`** faster than `eager_fp32`). CPU `sdpa_fp32` improved to `630.60 ms` P50 / `663.88 ms` P95 (`-15.6%` P95 vs V7.3).
+- **Canonical Mask Integrity & Training Fixes**: Added `canonicalize_binary_mask()` covering PIL (`L`, `1`, `P`, `I`, `I;16`, `RGB`, `RGBA`), NumPy, and PyTorch tensors including instance IDs `>= 128`. Fixed **Transformers 5.x offline `.train()` kernel-fetch bug** and **CUDA AMP `BCELoss` crash**; verified 5-epoch frozen (`310.48 MB`) and last-2-blocks fine-tuning (`412.49 MB`) on RTX 2050.
+- **License & Path Reconciliation**: Reconciled VisA manifest against shipped `LICENSE-DATASET` (**CC BY 4.0**, SHA-256 `9e5f1b3c...`) and replaced machine-specific absolute paths with portable POSIX relative paths.
+- **API, Studio & Docker Hardening**: Aligned `studio/src/types.ts` with Pydantic schemas, fixed **9 TypeScript null-safety errors**, replaced certification overclaims with advisory labels, explicitly flagged offline demo fallbacks, exposed live provenance & `/datasets/status`, added writable `HF_HOME` to `Dockerfile`, and enforced `tsc --noEmit` in CI.
 
 ---
 
-## Real VisA Pilot Summary (`official_visa_split_csv`, `is_real=true`, Provisional)
+## Full 12-Category Real VisA Benchmark (`official_visa_split_csv`, `N=1,730` Test Images)
 
 | Model (Verified Pretrained DINOv2) | Image AUROC | Pixel AUROC | AUPRO | IoU | Dice | FAR |
 |---|---:|---:|---:|---:|---:|---:|
-| PaDiM | 0.6592 | 0.9253 | 0.7325 | 0.0265 | 0.0514 | 68.33% |
-| PatchCore | **0.8983** | 0.9687 | **0.9443** | 0.1952 | **0.3258** | 28.33% |
-| **VISTA-VLM V7.3 (2 ep, N=30)** | 0.8933 | **0.9803** | 0.9430 | **0.1963** | 0.3249 | **18.33%** |
+| **PaDiM** (`[4]`, `d=100`) | 0.7299 | 0.9351 | 0.7085 | 0.0871 | 0.1493 | 62.31% |
+| **PatchCore** (`[4,8]`, `1500cs`) | **0.9426** | 0.9575 | 0.8761 | 0.2362 | 0.3664 | **2.87%** |
+| **VISTA-VLM V7.4** (`[4,8,12]`, `4000cs`, `σ=8`) | 0.9409 | **0.9824** | **0.9085** | **0.2741** | **0.4017** | 4.81% |
 
-Full per-category and defect-size-stratified breakdown: [`reports/V7_3_DETECTION_ACCURACY.md`](reports/V7_3_DETECTION_ACCURACY.md).
+Full per-category metrics, 5-seed results, defect-size stratification, and figures: [`reports/V7_4_REAL_DATA_QUALIFICATION.md`](reports/V7_4_REAL_DATA_QUALIFICATION.md).
+
+---
+
+## Release Gate Matrix (V7.4)
+
+| Gate | Acceptance Requirement | Status | Summary Evidence |
+|---|---|:---:|---|
+| **Gate A** | Engineering, tests, CI & packaging | `PASS` | Ruff 0 errors, `177/177` pytest passed, Studio `tsc && build` clean, `7.4.0` wheel/sdist built. |
+| **Gate B** | Real industrial dataset validation | `PARTIAL` | VisA `12/12` (`10,821` imgs, `CC BY 4.0`) verified. MVTec/BTAD/MPDD unacquired. |
+| **Gate C** | Real-data detection & localization | `FAIL` | FAR `4.81% <= 5%` PASS; Img `0.9409`, Pix `0.9824`, AUPRO `0.9085`, IoU `0.2741`, Dice `0.4017` below frozen targets. |
+| **Gate D** | Independent selective-risk validation | `FAIL` | `12/12` `NO_VALID_OPERATING_POINT` under strict 95% Clopper-Pearson `<1%` UB (`N>=299` needed). |
+| **Gate E** | Inference latency (`<100 ms` P95) | `FAIL` | RTX 2050 `sdpa_fp16_autocast` P95 `249.66 ms`; CPU P95 `663.88 ms`. |
+| **Gate F** | Physical industrial pilot | `BLOCKED` | Requires physical site camera/PLC deployment and shadow-mode validation. |
+| **Gate G** | Functional safety boundary | `RESTRICTED_ADVISORY_ONLY` | Non-safety advisory software; no SIL/PL certification claimed. |
 
 ---
 
 ## Quickstart & Reproduction
 
-### 1. Installation (Latest `main` Release)
 ```bash
 git clone https://github.com/ASstyles/VISTA-VLM.git
 cd VISTA-VLM
 pip install -r requirements.txt
 pip install -e .
-```
 
-### 2. Verify Pretrained DINOv2 & Run Tests
-```bash
-python -m pytest tests/test_dinov2_pretrained.py -v
-python -m pytest tests/ -v
-```
+# Lint, tests & frontend build
+python -m ruff check .
+python -m pytest tests/ -q
+cd studio && npx tsc --noEmit && npm run build && cd ..
 
-### 3. Acquire & Audit Official Datasets (VisA Public; MVTec/BTAD/MPDD Manual)
-```bash
+# Dataset audit & real VisA acquisition
 python scripts/acquire_datasets.py --audit
 python scripts/acquire_datasets.py --download visa
-python scripts/acquire_datasets.py --deep-scan visa
+
+# Real-data CLIP eval, profiling & full 12-category VisA qualification
+python scripts/evaluate_clip_multimodal.py
+python scripts/profile_inference_v7_4.py --device cuda --warmup 50 --runs 200
+python scripts/run_v7_4_visa_qualification.py
 ```
 
-### 4. Profile Pretrained Inference & Run V7.3 Qualification
-```bash
-python scripts/profile_inference_v7_3.py
-python scripts/run_v7_3_qualification.py --mode real_visa --categories candle,capsules,pcb1 --epochs 2 --seed 42 --max-train 30 --max-cal 24 --max-tune 24 --max-test 40
-```
+## V7.4 Documentation & Report Suite
 
-### 5. Launch Production Studio Dashboard
-```bash
-uvicorn vista_vlm.api.app:app --host 0.0.0.0 --port 8000
-cd studio && npm install && npm run build && npm run preview
-```
-
----
-
-## Technical Documentation & V7.3 Reports
-
-- **V7.3 Qualification Suite**: [`V7_3_FORENSIC_AUDIT.md`](reports/V7_3_FORENSIC_AUDIT.md) · [`V7_3_DINOV2_PRETRAINED_VERIFICATION.md`](reports/V7_3_DINOV2_PRETRAINED_VERIFICATION.md) · [`V7_3_REAL_DATA_QUALIFICATION.md`](reports/V7_3_REAL_DATA_QUALIFICATION.md) · [`V7_3_DETECTION_ACCURACY.md`](reports/V7_3_DETECTION_ACCURACY.md) · [`V7_3_ABLATION_STUDY.md`](reports/V7_3_ABLATION_STUDY.md) · [`V7_3_INFERENCE_PERFORMANCE.md`](reports/V7_3_INFERENCE_PERFORMANCE.md) · [`V7_3_RESEARCH_PROVENANCE.md`](reports/V7_3_RESEARCH_PROVENANCE.md) · [`V7_3_DOCUMENTATION_AUDIT.md`](reports/V7_3_DOCUMENTATION_AUDIT.md) · [`V7_3_RELEASE_GATE_MATRIX.md`](reports/V7_3_RELEASE_GATE_MATRIX.md) · [`V7_3_FINAL_VERIFICATION.md`](reports/V7_3_FINAL_VERIFICATION.md)
-- **Engineering Manuals**: [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`MODEL_CARD.md`](docs/MODEL_CARD.md) · [`EVALUATION_PROTOCOL.md`](docs/EVALUATION_PROTOCOL.md) · [`DATASET_GUIDE.md`](docs/DATASET_GUIDE.md) · [`TRAINING_GUIDE.md`](docs/TRAINING_GUIDE.md) · [`LIMITATIONS.md`](docs/LIMITATIONS.md) · [`SAFETY_OPERATIONS.md`](docs/SAFETY_OPERATIONS.md)
-
----
+[`V7_4_FORENSIC_AUDIT.md`](reports/V7_4_FORENSIC_AUDIT.md) · [`V7_4_PRETRAINED_BACKBONE_VERIFICATION.md`](reports/V7_4_PRETRAINED_BACKBONE_VERIFICATION.md) · [`V7_4_DATASET_PROVENANCE.md`](reports/V7_4_DATASET_PROVENANCE.md) · [`V7_4_MASK_INTEGRITY_REPORT.md`](reports/V7_4_MASK_INTEGRITY_REPORT.md) · [`V7_4_REAL_DATA_QUALIFICATION.md`](reports/V7_4_REAL_DATA_QUALIFICATION.md) · [`V7_4_DETECTION_ACCURACY.md`](reports/V7_4_DETECTION_ACCURACY.md) · [`V7_4_LOCALIZATION_STUDY.md`](reports/V7_4_LOCALIZATION_STUDY.md) · [`V7_4_MULTIMODAL_VERIFICATION.md`](reports/V7_4_MULTIMODAL_VERIFICATION.md) · [`V7_4_ABLATION_STUDY.md`](reports/V7_4_ABLATION_STUDY.md) · [`V7_4_TRAINING_CONVERGENCE.md`](reports/V7_4_TRAINING_CONVERGENCE.md) · [`V7_4_SELECTIVE_RELIABILITY.md`](reports/V7_4_SELECTIVE_RELIABILITY.md) · [`V7_4_INFERENCE_PERFORMANCE.md`](reports/V7_4_INFERENCE_PERFORMANCE.md) · [`V7_4_RESEARCH_PROVENANCE.md`](reports/V7_4_RESEARCH_PROVENANCE.md) · [`V7_4_API_AND_STUDIO_AUDIT.md`](reports/V7_4_API_AND_STUDIO_AUDIT.md) · [`V7_4_SECURITY_AND_SAFETY_AUDIT.md`](reports/V7_4_SECURITY_AND_SAFETY_AUDIT.md) · [`V7_4_RELEASE_GATE_MATRIX.md`](reports/V7_4_RELEASE_GATE_MATRIX.md) · [`V7_4_FINAL_VERIFICATION.md`](reports/V7_4_FINAL_VERIFICATION.md)
 
 ## License
 
-This repository's code is licensed under the MIT License ([LICENSE](LICENSE)). Pretrained `facebook/dinov2-small` weights follow Meta's Apache-2.0 license. Public datasets (`MVTec AD`, `VisA`, `BTAD`, `MPDD`) remain subject to their own licenses and are never committed to Git.
+Code is licensed under the MIT License ([LICENSE](LICENSE)). Pretrained `facebook/dinov2-small` weights follow Apache-2.0; `openai/clip-vit-base-patch16` follows MIT/OpenAI model card terms. Public datasets remain under their own licenses (VisA: CC BY 4.0) and are never committed to Git.

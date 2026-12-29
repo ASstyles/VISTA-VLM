@@ -1,0 +1,198 @@
+{
+  "timestamp": "2026-12-29T16:58:53Z",
+  "device": "cpu",
+  "hardware": {
+    "device": "cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 12,
+    "torch_num_threads": 8,
+    "python_version": "3.14.3",
+    "torch_version": "2.15.0+cpu",
+    "cuda_available": false,
+    "ram_total_gb": 15.65,
+    "ram_available_gb": 8.8,
+    "process_rss_mb": 538.66,
+    "physical_gpu_detected_without_cuda_torch": {
+      "present": true,
+      "name": "NVIDIA GeForce RTX 2050",
+      "vram_total_mb": 4096,
+      "driver_version": "610.91"
+    }
+  },
+  "backbone_provenance": {
+    "architecture": "dinov2_vits14",
+    "upstream_class": "transformers.Dinov2Model",
+    "model_id": "facebook/dinov2-small",
+    "revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "checkpoint_sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+    "sha256_verified": true,
+    "weights_status": "pretrained_verified",
+    "source_mode": "huggingface_cache_offline",
+    "embed_dim": 384,
+    "depth": 12,
+    "num_heads": 6,
+    "patch_size": 14,
+    "out_indices": [
+      4,
+      8,
+      12
+    ],
+    "attn_implementation": "sdpa",
+    "loading_info": {
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "mismatched_keys": [],
+      "error_msgs": []
+    }
+  },
+  "batch_size": 1,
+  "input_resolution": "518x518",
+  "preprocessing_decode_resize_norm": {
+    "mean_ms": 16.01,
+    "std_ms": 1.42,
+    "p50_ms": 15.93,
+    "p95_ms": 18.44,
+    "p99_ms": 18.71,
+    "min_ms": 12.65,
+    "max_ms": 18.77,
+    "fps": 62.47
+  },
+  "component_profile": {
+    "hardware": {
+      "device": "cpu",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+      "cpu_count": 12,
+      "torch_num_threads": 8,
+      "python_version": "3.14.3",
+      "torch_version": "2.15.0+cpu",
+      "cuda_available": false,
+      "ram_total_gb": 15.65,
+      "ram_available_gb": 8.56,
+      "process_rss_mb": 655.44,
+      "physical_gpu_detected_without_cuda_torch": {
+        "present": true,
+        "name": "NVIDIA GeForce RTX 2050",
+        "vram_total_mb": 4096,
+        "driver_version": "610.91"
+      }
+    },
+    "memory_usage": {
+      "process_rss_mb": 655.44,
+      "cpu_percent_snapshot": 79.1
+    },
+    "input_resolution": "518x518",
+    "batch_size": 1,
+    "num_warmup": 5,
+    "num_runs": 15,
+    "cold_start_ms": 658.94,
+    "components": {
+      "backbone": {
+        "mean_ms": 522.65,
+        "p50_ms": 520.66,
+        "p95_ms": 551.61,
+        "p99_ms": 559.94,
+        "min_ms": 496.87,
+        "max_ms": 562.02
+      },
+      "memory_search": {
+        "mean_ms": 27.18,
+        "p50_ms": 27.09,
+        "p95_ms": 31.91,
+        "p99_ms": 32.07,
+        "min_ms": 23.07,
+        "max_ms": 32.11
+      },
+      "fusion": {
+        "mean_ms": 14.3,
+        "p50_ms": 14.17,
+        "p95_ms": 17.33,
+        "p99_ms": 17.83,
+        "min_ms": 11.51,
+        "max_ms": 17.96
+      },
+      "decoder": {
+        "mean_ms": 61.44,
+        "p50_ms": 61.89,
+        "p95_ms": 66.24,
+        "p99_ms": 66.78,
+        "min_ms": 56.49,
+        "max_ms": 66.92
+      },
+      "scoring_and_map": {
+        "mean_ms": 4.49,
+        "p50_ms": 4.39,
+        "p95_ms": 5.3,
+        "p99_ms": 5.58,
+        "min_ms": 4.02,
+        "max_ms": 5.65
+      },
+      "end_to_end": {
+        "mean_ms": 632.53,
+        "p50_ms": 632.86,
+        "p95_ms": 651.4,
+        "p99_ms": 659.03,
+        "min_ms": 609.63,
+        "max_ms": 660.94
+      }
+    },
+    "throughput_fps": 1.58
+  },
+  "variants": {
+    "sdpa_fp32": {
+      "cold_start_ms": 612.71,
+      "mean_ms": 634.07,
+      "std_ms": 23.55,
+      "p50_ms": 630.6,
+      "p95_ms": 663.88,
+      "p99_ms": 698.49,
+      "min_ms": 600.8,
+      "max_ms": 707.14,
+      "fps": 1.58,
+      "warmup_iters": 5,
+      "measured_iters": 15,
+      "process_rss_mb": 627.45
+    },
+    "eager_fp32": {
+      "cold_start_ms": 807.56,
+      "mean_ms": 813.22,
+      "std_ms": 17.42,
+      "p50_ms": 810.5,
+      "p95_ms": 839.91,
+      "p99_ms": 855.08,
+      "min_ms": 780.99,
+      "max_ms": 858.87,
+      "fps": 1.23,
+      "warmup_iters": 5,
+      "measured_iters": 15,
+      "process_rss_mb": 738.23,
+      "parity_vs_sdpa_fp32": {
+        "max_image_score_diff": 0.0,
+        "max_anomaly_map_diff": 0.0,
+        "anomaly_map_cosine_similarity": 1.000001
+      }
+    }
+  },
+  "optional_clip_roi_verification": {
+    "model_id": "openai/clip-vit-base-patch16",
+    "cached_text_embeddings": true,
+    "mean_ms": 187.03,
+    "std_ms": 2.25,
+    "p50_ms": 187.52,
+    "p95_ms": 189.75,
+    "p99_ms": 190.19,
+    "min_ms": 183.54,
+    "max_ms": 190.3,
+    "fps": 5.35
+  },
+  "summary": {
+    "device": "cpu",
+    "best_variant": "sdpa_fp32",
+    "best_p50_ms": 630.6,
+    "best_p95_ms": 663.88,
+    "best_fps": 1.58,
+    "peak_vram_allocated_mb": null,
+    "meets_100ms_target": false
+  }
+}

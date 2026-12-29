@@ -1,0 +1,78 @@
+{
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "config_name": "b4812_4000cs_s8_1nn_max",
+  "per_seed_macro": {
+    "42": {
+      "image_auroc": 0.9409,
+      "pixel_auroc": 0.9829,
+      "aupro": 0.9085,
+      "iou": 0.2741,
+      "dice": 0.4017,
+      "far": 0.0481
+    },
+    "43": {
+      "image_auroc": 0.9384,
+      "pixel_auroc": 0.983,
+      "aupro": 0.9073,
+      "iou": 0.273,
+      "dice": 0.3999,
+      "far": 0.046
+    },
+    "44": {
+      "image_auroc": 0.9435,
+      "pixel_auroc": 0.9833,
+      "aupro": 0.9105,
+      "iou": 0.2646,
+      "dice": 0.3883,
+      "far": 0.0506
+    },
+    "45": {
+      "image_auroc": 0.9393,
+      "pixel_auroc": 0.9828,
+      "aupro": 0.9065,
+      "iou": 0.2649,
+      "dice": 0.3893,
+      "far": 0.0533
+    },
+    "46": {
+      "image_auroc": 0.9412,
+      "pixel_auroc": 0.983,
+      "aupro": 0.908,
+      "iou": 0.2643,
+      "dice": 0.3906,
+      "far": 0.0492
+    }
+  },
+  "aggregate": {
+    "image_auroc": {
+      "mean": 0.9407,
+      "std": 0.002
+    },
+    "pixel_auroc": {
+      "mean": 0.983,
+      "std": 0.0002
+    },
+    "aupro": {
+      "mean": 0.9082,
+      "std": 0.0015
+    },
+    "iou": {
+      "mean": 0.2682,
+      "std": 0.0049
+    },
+    "dice": {
+      "mean": 0.394,
+      "std": 0.0063
+    },
+    "far": {
+      "mean": 0.0494,
+      "std": 0.0027
+    }
+  }
+}
