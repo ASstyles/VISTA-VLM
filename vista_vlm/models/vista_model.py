@@ -244,7 +244,13 @@ class VISTAAnomalyModel(nn.Module):
         coreset_max_patches: int = 1500,
         category: str = "generic",
         k_neighbors: int = 3,
-        neighbor_aggregation: str = "mean"
+        neighbor_aggregation: str = "mean",
+        memory_l2_normalize: bool = True,
+        pretrained: bool = True,
+        backbone_revision: Optional[str] = None,
+        backbone_local_path: Optional[str] = None,
+        backbone_offline_only: bool = False,
+        backbone_attn_implementation: str = "sdpa",
     ):
         super().__init__()
         self.image_size = image_size
@@ -256,17 +262,39 @@ class VISTAAnomalyModel(nn.Module):
         self.embed_dim = embed_dim
         self.out_indices = out_indices
         self.backbone_name = backbone_name
+        self.pretrained = pretrained
         self.memory_fusion_weight = memory_fusion_weight
+        self.memory_l2_normalize = memory_l2_normalize
         self.category = category
         self.state = ModelState.UNINITIALIZED
 
-        # 1. Visual Foundation Backbone
+        # 1. Visual Foundation Backbone (V7.3: defaults to verified pretrained DINOv2; NO silent random fallback)
         if backbone_name == "dinov2_vits14":
-            self.encoder = dinov2_vits14(img_size=image_size, out_indices=out_indices)
+            self.encoder = dinov2_vits14(
+                img_size=image_size,
+                out_indices=out_indices,
+                pretrained=pretrained,
+                revision=backbone_revision,
+                local_checkpoint_path=backbone_local_path,
+                offline_only=backbone_offline_only,
+                attn_implementation=backbone_attn_implementation,
+            )
         elif backbone_name == "dinov2_vitb14":
-            self.encoder = dinov2_vitb14(img_size=image_size, out_indices=out_indices)
+            self.encoder = dinov2_vitb14(
+                img_size=image_size,
+                out_indices=out_indices,
+                pretrained=pretrained,
+                revision=backbone_revision,
+                local_checkpoint_path=backbone_local_path,
+                offline_only=backbone_offline_only,
+                attn_implementation=backbone_attn_implementation,
+            )
         else:
             raise ValueError(f"Unknown backbone: {backbone_name}")
+
+        self.backbone_weights_status = getattr(
+            self.encoder, "weights_status", "uninitialized_random_test_only" if not pretrained else "unknown"
+        )
 
         if freeze_backbone:
             for param in self.encoder.parameters():
@@ -348,6 +376,18 @@ class VISTAAnomalyModel(nn.Module):
             "global_head": self.global_head_weight,
         }
 
+    def get_backbone_provenance(self) -> Dict[str, Any]:
+        """Returns complete provenance metadata for the active DINOv2 backbone."""
+        if hasattr(self.encoder, "get_provenance"):
+            return self.encoder.get_provenance()
+        return {
+            "architecture": self.backbone_name,
+            "model_id": "unknown",
+            "revision": "unknown",
+            "checkpoint_sha256": "unknown",
+            "weights_status": self.backbone_weights_status,
+        }
+
     def fit_memory_bank(
         self,
         normal_loader,
@@ -370,6 +410,9 @@ class VISTAAnomalyModel(nn.Module):
                 feat_dict = self.encoder(imgs)
                 p4 = feat_dict["patch_features"][0]
                 p8 = feat_dict["patch_features"][1]
+                if self.memory_l2_normalize:
+                    p4 = F.normalize(p4, p=2.0, dim=1)
+                    p8 = F.normalize(p8, p=2.0, dim=1)
                 p_cat = torch.cat([p4, p8], dim=1)  # [B, 2*embed_dim, gh, gw]
                 B, C, gh, gw = p_cat.shape
                 tokens = p_cat.permute(0, 2, 3, 1).reshape(-1, C)
@@ -402,6 +445,9 @@ class VISTAAnomalyModel(nn.Module):
 
         p4 = patch_feats[0]
         p8 = patch_feats[1]
+        if self.memory_l2_normalize:
+            p4 = F.normalize(p4, p=2.0, dim=1)
+            p8 = F.normalize(p8, p=2.0, dim=1)
         p_cat = torch.cat([p4, p8], dim=1)  # [B, 2*embed_dim, gh, gw]
         B, C, gh, gw = p_cat.shape
         patches = p_cat.permute(0, 2, 3, 1).reshape(B, gh * gw, C)
@@ -422,13 +468,16 @@ class VISTAAnomalyModel(nn.Module):
         """
         B, C, H, W = x.shape
 
-        # 1. Backbone features (callers use torch.inference_mode() at inference time;
-        # keep torch.no_grad() inside forward so tensors remain autograd-compatible during training)
-        with torch.no_grad():
+        # 1. Backbone features (skip no_grad only if backbone parameters are explicitly unfrozen for fine-tuning)
+        backbone_trainable = any(p.requires_grad for p in self.encoder.parameters())
+        if backbone_trainable and self.training:
             feat_dict = self.encoder(x)
-            patch_feats = feat_dict["patch_features"]  # List of [B, embed_dim, 37, 37]
-            cls_feats = feat_dict["cls_features"]      # List of [B, embed_dim]
-            global_cls = feat_dict["global_cls"]       # [B, embed_dim]
+        else:
+            with torch.no_grad():
+                feat_dict = self.encoder(x)
+        patch_feats = feat_dict["patch_features"]  # List of [B, embed_dim, 37, 37]
+        cls_feats = feat_dict["cls_features"]      # List of [B, embed_dim]
+        global_cls = feat_dict["global_cls"]       # [B, embed_dim]
 
         # Compute empirical memory guide if memory bank is fitted and guide not provided
         raw_mem_scores = None
@@ -579,11 +628,16 @@ class VISTAAnomalyModel(nn.Module):
         if parent:
             os.makedirs(parent, exist_ok=True)
         import vista_vlm
+        bb_prov = self.get_backbone_provenance()
         meta = extra_metadata or {}
         meta.update({
             "version": vista_vlm.__version__,
             "architecture": f"v{vista_vlm.__version__}-calibrated-multiscale-memory-residual-fusion",
             "backbone": self.backbone_name,
+            "backbone_weights_status": bb_prov.get("weights_status", self.backbone_weights_status),
+            "backbone_model_id": bb_prov.get("model_id", "unknown"),
+            "backbone_revision": bb_prov.get("revision", "unknown"),
+            "backbone_checkpoint_sha256": bb_prov.get("checkpoint_sha256", "unknown"),
             "embed_dim": self.embed_dim,
             "out_indices": self.out_indices,
             "category": self.category,
@@ -608,8 +662,11 @@ class VISTAAnomalyModel(nn.Module):
                 "spatial_weight": self.spatial_weight,
                 "scoring_mode": self.scoring_mode,
                 "memory_fusion_weight": self.memory_fusion_weight,
+                "memory_l2_normalize": self.memory_l2_normalize,
                 "embed_dim": self.embed_dim,
                 "backbone_name": self.backbone_name,
+                "pretrained": self.pretrained,
+                "backbone_weights_status": bb_prov.get("weights_status", self.backbone_weights_status),
                 "k_neighbors": self.nominal_memory.k_neighbors,
                 "neighbor_aggregation": self.nominal_memory.neighbor_aggregation
             },
@@ -668,8 +725,20 @@ class VISTAAnomalyModel(nn.Module):
                 f"Architecture mismatch: checkpoint embed_dim={cfg['embed_dim']} vs model embed_dim={self.embed_dim}"
             )
 
+        # Reject silent mismatch between legacy random stub checkpoints and pretrained HF adapter checkpoints
+        saved_bb_status = meta.get("backbone_weights_status", cfg.get("backbone_weights_status"))
+        if saved_bb_status and saved_bb_status != self.backbone_weights_status:
+            self.state = ModelState.INVALID
+            raise ValueError(
+                f"Backbone weights status mismatch: checkpoint uses '{saved_bb_status}' "
+                f"but model uses '{self.backbone_weights_status}'. Refusing to mix incompatible checkpoints."
+            )
+
         # Load weights
-        self.load_state_dict(checkpoint["model_state_dict"], strict=strict)
+        missing, unexpected = self.load_state_dict(checkpoint["model_state_dict"], strict=strict)
+        if strict and (missing or unexpected):
+            self.state = ModelState.INVALID
+            raise ValueError(f"Strict checkpoint load failed: missing={missing}, unexpected={unexpected}")
 
         # Restore scoring configuration
         if "memory_weight" in cfg:
@@ -680,6 +749,11 @@ class VISTAAnomalyModel(nn.Module):
             self.global_head_weight = float(cfg["global_head_weight"])
         if "scoring_mode" in cfg:
             self.scoring_mode = str(cfg["scoring_mode"])
+        if "memory_l2_normalize" in cfg:
+            self.memory_l2_normalize = bool(cfg["memory_l2_normalize"])
+        else:
+            # Legacy V7.2 checkpoints concatenated raw un-normalized block features
+            self.memory_l2_normalize = False
 
         # Load nominal memory bank
         if "memory_bank_state" in checkpoint and checkpoint["memory_bank_state"] is not None:

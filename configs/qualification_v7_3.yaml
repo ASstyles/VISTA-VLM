@@ -1,0 +1,74 @@
+version: "7.3.0"
+title: "VISTA-VLM V7.3 Pretrained DINOv2 & Real Industrial Data Qualification"
+
+environment:
+  expected_python: ">=3.10"
+  target_device: "auto"
+
+model:
+  backbone_name: "dinov2_vits14"
+  pretrained: true
+  backbone_model_id: "facebook/dinov2-small"
+  backbone_revision: "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+  backbone_local_path: null
+  backbone_offline_only: false
+  backbone_attn_implementation: "sdpa"
+  embed_dim: 384
+  out_indices: [4, 8, 12]
+  proj_dim: 256
+  image_size: 518
+  fusion_type: "global_local"
+  use_film: true
+  freeze_backbone: true
+  memory_fusion_weight: 0.65
+  coreset_algorithm: "approx_greedy_k_center"
+  coreset_max_patches: 1500
+  scoring_mode: "hybrid"
+
+training:
+  epochs: 5
+  batch_size: 1
+  grad_accum_steps: 4
+  lr: 0.0001
+  backbone_lr: 0.00001
+  unfreeze_last_n_blocks: 0
+  weight_decay: 0.0001
+  optimizer: "adamw"
+  scheduler: "cosine"
+  max_grad_norm: 5.0
+  early_stopping_patience: 3
+  early_stopping_min_delta: 0.0001
+  selection_metric: "val_loss"
+  use_amp: true
+  seed: 42
+
+calibration:
+  target_false_alarm_rate: 0.05
+  ood_metric: "mahalanobis"
+  ood_threshold_percentile: 98.0
+  selective_target_risk: 0.01
+  selective_min_coverage: 0.50
+  selective_confidence_level: 0.95
+  selective_enforce_upper_bound: false  # Strict Clopper-Pearson upper bound always audited separately
+
+evaluation:
+  protocol: "4partition"
+  random_seeds: [42, 43, 44, 45, 46]
+  confidence_level: 0.95
+  max_aupro_fpr: 0.30
+  latency_warmup: 3
+  latency_runs: 10
+
+tracks:
+  track_1_in_domain:
+    enabled: true
+    description: "In-Domain Normal-Only Evaluation (Real Industrial Datasets when mounted; isolated synthetic regression otherwise)"
+    categories:
+      - { dataset: "mvtec", name: "bottle", type: "rigid_object" }
+      - { dataset: "mvtec", name: "cable", type: "structural_wiring" }
+      - { dataset: "mvtec", name: "capsule", type: "small_component" }
+      - { dataset: "mvtec", name: "leather", type: "texture_surface" }
+      - { dataset: "mvtec", name: "tile", type: "planar_texture" }
+      - { dataset: "visa", name: "candle", type: "multi_part_assembly" }
+
+output_dir: "reports/v7_3_qualification"

@@ -203,7 +203,8 @@ class NominalMemoryBank:
         max_patches: int = 1500,
         seed: int = 42,
         k_neighbors: int = 3,
-        neighbor_aggregation: str = "mean"
+        neighbor_aggregation: str = "mean",
+        calibration_mode: str = "exp_monotonic",
     ):
         if isinstance(algorithm, str):
             self.algorithm = CoresetAlgorithm(algorithm)
@@ -213,6 +214,9 @@ class NominalMemoryBank:
         self.seed = seed
         self.k_neighbors = max(1, k_neighbors)
         self.neighbor_aggregation = neighbor_aggregation  # 'mean', '1nn', 'distance_weighted'
+        if calibration_mode not in ("exp_monotonic", "linear_clamp"):
+            raise ValueError(f"Unsupported calibration_mode '{calibration_mode}'.")
+        self.calibration_mode = calibration_mode
 
         self.patches: Optional[torch.Tensor] = None
         self.feature_dim: Optional[int] = None
@@ -390,28 +394,36 @@ class NominalMemoryBank:
         raw_dist_map = torch.cat(dist_maps, dim=0)  # [B, 1, gh, gw]
         raw_image_scores = raw_dist_map.view(B, -1).max(dim=1)[0]  # [B]
 
-        # Reference-calibrated scaling: uses FIXED normal training distribution
+        # Reference-calibrated scaling: uses FIXED normal training distribution.
+        # V7.3 default 'exp_monotonic' avoids flat clamping at 1.0 when pretrained
+        # DINOv2 anomaly distances exceed ref_p99 by 3-6x.
         ref_min = self.ref_stats["min"]
-        scale_range = self.ref_stats["scale_range"]
-        calibrated_map = torch.clamp((raw_dist_map - ref_min) / scale_range, 0.0, 1.0)
+        scale_range = max(1e-6, self.ref_stats["scale_range"])
+        if self.calibration_mode == "linear_clamp":
+            calibrated_map = torch.clamp((raw_dist_map - ref_min) / scale_range, 0.0, 1.0)
+        else:
+            excess = torch.clamp((raw_dist_map - ref_min) / scale_range, min=0.0)
+            calibrated_map = 1.0 - torch.exp(-excess * 0.6931471805599453)
 
         return raw_dist_map, calibrated_map, raw_image_scores
 
     def state_dict(self) -> Dict[str, Any]:
         """Returns serializable dictionary of memory bank state."""
+        import vista_vlm
         return {
             "algorithm": self.algorithm.value,
             "max_patches": self.max_patches,
             "seed": self.seed,
             "k_neighbors": self.k_neighbors,
             "neighbor_aggregation": self.neighbor_aggregation,
+            "calibration_mode": self.calibration_mode,
             "patches": self.patches.cpu() if self.patches is not None else None,
             "feature_dim": self.feature_dim,
             "category": self.category,
             "created_at": self.created_at,
             "sha256": self.sha256,
             "ref_stats": self.ref_stats,
-            "version": "7.2.0"
+            "version": vista_vlm.__version__
         }
 
     def load_state_dict(self, state: Dict[str, Any], device: str = "cpu"):
@@ -421,6 +433,8 @@ class NominalMemoryBank:
         self.seed = state.get("seed", 42)
         self.k_neighbors = state.get("k_neighbors", 3)
         self.neighbor_aggregation = state.get("neighbor_aggregation", "mean")
+        # Legacy checkpoints without calibration_mode used linear_clamp
+        self.calibration_mode = state.get("calibration_mode", "linear_clamp")
         self.feature_dim = state.get("feature_dim", None)
         self.category = state.get("category", None)
         self.created_at = state.get("created_at", None)
