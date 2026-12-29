@@ -237,6 +237,17 @@ def _find_category_dir(mount_path: str, cat: str) -> Optional[str]:
     return None
 
 
+def _to_portable_relpath(path: str) -> str:
+    """Converts a local path inside the repository to a portable POSIX relative path."""
+    try:
+        rel = os.path.relpath(os.path.abspath(path), os.path.abspath(os.getcwd()))
+        if not rel.startswith(".."):
+            return rel.replace("\\", "/")
+    except ValueError:
+        pass
+    return path.replace("\\", "/")
+
+
 def verify_dataset_presence(dataset_key: str, mount_path: Optional[str] = None) -> Dict[str, Any]:
     info = DATASET_CATALOG.get(dataset_key)
     if not info:
@@ -281,7 +292,7 @@ def verify_dataset_presence(dataset_key: str, mount_path: Optional[str] = None) 
         "version": info.get("version", "unknown"),
         "source_url": info["url"],
         "homepage": info["homepage"],
-        "mount_path": os.path.abspath(path),
+        "mount_path": _to_portable_relpath(path),
         "is_real": is_complete,
         "provenance": "real_public_dataset" if is_complete else "unavailable",
         "is_mounted": exists,

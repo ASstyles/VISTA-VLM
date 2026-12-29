@@ -374,6 +374,19 @@ class DatasetIntegrityChecker:
         os.replace(tmp_path, output_path)
 
 
+def _portable_path(path: Optional[str]) -> Optional[str]:
+    """Converts a path inside the repository to a portable POSIX relative path."""
+    if path is None:
+        return None
+    try:
+        rel = os.path.relpath(os.path.abspath(path), os.path.abspath(os.getcwd()))
+        if not rel.startswith(".."):
+            return rel.replace("\\", "/")
+    except ValueError:
+        pass
+    return path.replace("\\", "/")
+
+
 def _has_valid_images(directory: str) -> bool:
     """Helper to verify that a directory actually contains image files and is not merely an empty folder or .gitkeep."""
     if not os.path.isdir(directory):
