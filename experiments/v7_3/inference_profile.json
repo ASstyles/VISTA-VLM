@@ -1,0 +1,231 @@
+{
+  "timestamp": "2026-12-29T13:12:23Z",
+  "backbone_provenance": {
+    "architecture": "dinov2_vits14",
+    "upstream_class": "transformers.Dinov2Model",
+    "model_id": "facebook/dinov2-small",
+    "revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "checkpoint_sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+    "sha256_verified": true,
+    "weights_status": "pretrained_verified",
+    "source_mode": "huggingface_cache_offline",
+    "embed_dim": 384,
+    "depth": 12,
+    "num_heads": 6,
+    "patch_size": 14,
+    "out_indices": [
+      4,
+      8,
+      12
+    ],
+    "attn_implementation": "sdpa",
+    "loading_info": {
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "mismatched_keys": [],
+      "error_msgs": []
+    }
+  },
+  "hardware": {
+    "device": "cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 12,
+    "torch_num_threads": 8,
+    "python_version": "3.14.3",
+    "torch_version": "2.15.0+cpu",
+    "cuda_available": false,
+    "ram_total_gb": 15.65,
+    "ram_available_gb": 2.58,
+    "process_rss_mb": 537.57,
+    "physical_gpu_detected_without_cuda_torch": {
+      "present": true,
+      "name": "NVIDIA GeForce RTX 2050",
+      "vram_total_mb": 4096,
+      "driver_version": "610.91"
+    }
+  },
+  "preprocessing_decode_resize_norm": {
+    "mean_ms": 23.11,
+    "p50_ms": 23.2,
+    "p95_ms": 26.24
+  },
+  "variants": {
+    "v7_3_pretrained_sdpa_default": {
+      "threads": 8,
+      "cold_start_ms": 765.78,
+      "p50_ms": 717.61,
+      "p95_ms": 786.14,
+      "p99_ms": 793.93,
+      "mean_ms": 727.1,
+      "throughput_fps": 1.38,
+      "process_rss_mb": 626.04,
+      "retained": true,
+      "note": "Official facebook/dinov2-small with SDPA attention"
+    },
+    "v7_3_pretrained_eager_default": {
+      "threads": 8,
+      "cold_start_ms": 955.86,
+      "p50_ms": 1165.65,
+      "p95_ms": 1373.66,
+      "p99_ms": 1390.69,
+      "mean_ms": 1166.34,
+      "throughput_fps": 0.86,
+      "process_rss_mb": 723.12,
+      "parity_vs_sdpa": {
+        "max_image_score_diff": 3e-08,
+        "max_anomaly_map_diff": 3.6e-07,
+        "anomaly_map_cosine_similarity": 1.000001
+      },
+      "retained": false,
+      "note": "Official facebook/dinov2-small with eager attention (baseline)"
+    },
+    "v7_3_pretrained_dynamic_int8_cpu": {
+      "threads": 8,
+      "cold_start_ms": 685.67,
+      "p50_ms": 671.54,
+      "p95_ms": 788.93,
+      "p99_ms": 797.74,
+      "mean_ms": 685.92,
+      "throughput_fps": 1.46,
+      "process_rss_mb": 805.4,
+      "parity_vs_sdpa": {
+        "max_image_score_diff": 0.02714267,
+        "max_anomaly_map_diff": 0.04694799,
+        "anomaly_map_cosine_similarity": 0.999543
+      },
+      "retained": false,
+      "note": "Experimental dynamic INT8 Linear quantization (CPU only; check parity before retention)"
+    }
+  },
+  "v7_3_sdpa_component_profile": {
+    "hardware": {
+      "device": "cpu",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+      "cpu_count": 12,
+      "torch_num_threads": 8,
+      "python_version": "3.14.3",
+      "torch_version": "2.15.0+cpu",
+      "cuda_available": false,
+      "ram_total_gb": 15.65,
+      "ram_available_gb": 2.71,
+      "process_rss_mb": 622.11,
+      "physical_gpu_detected_without_cuda_torch": {
+        "present": true,
+        "name": "NVIDIA GeForce RTX 2050",
+        "vram_total_mb": 4096,
+        "driver_version": "610.91"
+      }
+    },
+    "memory_usage": {
+      "process_rss_mb": 622.11,
+      "cpu_percent_snapshot": 92.9
+    },
+    "input_resolution": "518x518",
+    "batch_size": 1,
+    "num_warmup": 3,
+    "num_runs": 10,
+    "cold_start_ms": 976.35,
+    "components": {
+      "backbone": {
+        "mean_ms": 670.09,
+        "p50_ms": 680.5,
+        "p95_ms": 714.9,
+        "p99_ms": 725.99,
+        "min_ms": 598.96,
+        "max_ms": 728.76
+      },
+      "memory_search": {
+        "mean_ms": 24.44,
+        "p50_ms": 24.58,
+        "p95_ms": 26.05,
+        "p99_ms": 26.25,
+        "min_ms": 22.47,
+        "max_ms": 26.29
+      },
+      "fusion": {
+        "mean_ms": 13.31,
+        "p50_ms": 13.19,
+        "p95_ms": 15.21,
+        "p99_ms": 15.38,
+        "min_ms": 12.03,
+        "max_ms": 15.43
+      },
+      "decoder": {
+        "mean_ms": 66.66,
+        "p50_ms": 66.46,
+        "p95_ms": 72.42,
+        "p99_ms": 72.66,
+        "min_ms": 61.1,
+        "max_ms": 72.72
+      },
+      "scoring_and_map": {
+        "mean_ms": 5.79,
+        "p50_ms": 6.16,
+        "p95_ms": 6.85,
+        "p99_ms": 6.95,
+        "min_ms": 3.76,
+        "max_ms": 6.97
+      },
+      "end_to_end": {
+        "mean_ms": 795.86,
+        "p50_ms": 769.26,
+        "p95_ms": 909.45,
+        "p99_ms": 959.6,
+        "min_ms": 752.17,
+        "max_ms": 972.14
+      }
+    },
+    "throughput_fps": 1.26
+  },
+  "thread_sweep": {
+    "threads_4": {
+      "cold_start_ms": 1056.05,
+      "p50_ms": 1107.45,
+      "p95_ms": 1186.55,
+      "p99_ms": 1196.34,
+      "mean_ms": 1116.79,
+      "throughput_fps": 0.9,
+      "process_rss_mb": 635.93
+    },
+    "threads_6": {
+      "cold_start_ms": 819.69,
+      "p50_ms": 818.46,
+      "p95_ms": 1045.93,
+      "p99_ms": 1055.44,
+      "mean_ms": 880.48,
+      "throughput_fps": 1.14,
+      "process_rss_mb": 641.12
+    },
+    "threads_8": {
+      "cold_start_ms": 856.83,
+      "p50_ms": 810.16,
+      "p95_ms": 899.89,
+      "p99_ms": 902.66,
+      "mean_ms": 824.42,
+      "throughput_fps": 1.21,
+      "process_rss_mb": 640.02
+    },
+    "threads_12": {
+      "cold_start_ms": 875.01,
+      "p50_ms": 786.09,
+      "p95_ms": 838.24,
+      "p99_ms": 840.86,
+      "mean_ms": 788.34,
+      "throughput_fps": 1.27,
+      "process_rss_mb": 661.29
+    }
+  },
+  "summary": {
+    "device": "cpu",
+    "eager_p50_ms": 1165.65,
+    "sdpa_p50_ms": 717.61,
+    "sdpa_p95_ms": 786.14,
+    "sdpa_speedup_vs_eager_pct": 38.44,
+    "meets_100ms_target": false,
+    "gpu_status": "NOT_RUN (CUDA PyTorch wheel unavailable in current Python 3.14 environment; RTX 2050 4GB detected physically)",
+    "onnx_status": "NOT_RUN (onnx / onnxruntime not installed)",
+    "tensorrt_status": "NOT_RUN (tensorrt not installed)"
+  }
+}

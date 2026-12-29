@@ -1,9 +1,9 @@
-# VISTA-VLM V5.0 Dataset Engineering, Isolation and Provenance Guide
+# VISTA-VLM V7.3 Dataset Engineering, Isolation and Provenance Guide
 
-**Document ID:** `V5-DOC-DAT-001`  
-**Version:** 5.0.0  
-**Status:** APPROVED  
-**Date:** 2026-11-11  
+**Document ID:** `V7_3-DOC-DAT-001`  
+**Version:** 7.3.0  
+**Status:** ACTIVE  
+**Date:** 2026-12-29  
 
 ---
 
@@ -30,10 +30,10 @@ To ensure scientific integrity and prevent invalid deployment claims, VISTA-VLM 
 ```text
 data/
 ├── real/                         # PROTECTED: Genuine industrial datasets
-│   ├── mvtec_ad/                 # 15 official MVTec AD categories (CC BY-NC-SA 4.0)
-│   ├── visa/                     # 12 official VisA categories (CC BY 4.0)
-│   ├── btad/                     # BeanTech Anomaly Detection (3 categories)
-│   ├── mpdd/                     # Metal Parts Defect Dataset (6 categories)
+│   ├── mvtec_ad/                 # 15 official MVTec AD categories (CC BY-NC-SA 4.0, registration required at mvtec.com)
+│   ├── visa/                     # 12 official VisA categories (CC BY 4.0 — verified in LICENSE-DATASET, AWS S3 tarball)
+│   ├── btad/                     # BeanTech Anomaly Detection (3 categories, Research Use Only)
+│   ├── mpdd/                     # Metal Parts Defect Dataset (6 categories, CC BY-NC 4.0)
 │   └── real_iad/                 # Real-IAD multi-view dataset
 │
 ├── synthetic_fixtures/           # UNRESTRICTED: CI & software regression fixtures only

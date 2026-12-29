@@ -1,0 +1,2232 @@
+{
+  "metadata": {
+    "experiment_id": "v7_3_real_visa_pt_20261229T135506Z_s42_b8164c22",
+    "vista_version": "7.3.0",
+    "evaluation_code_commit": "4db70aff0595aea7d72bab8cef3a6d1165f67e08",
+    "model_source_commit": "4db70aff0595aea7d72bab8cef3a6d1165f67e08",
+    "model_checkpoint_sha256": "2507b8366e0af8fee8d32b1ced7cd63dc2d5a8567a69e273ebfc58f7a9ab5f7c",
+    "backbone_model_id": "facebook/dinov2-small",
+    "backbone_revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "backbone_checkpoint_sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+    "backbone_weights_status": "pretrained_verified",
+    "dataset_provenance": "real_public_dataset",
+    "dataset_manifest_sha256": "3f2bca2eb7ed73b39a2e172b8df78bf3d0a80f4880c37d494b582e98631ddcdf",
+    "config_path": "configs/qualification_v7_3.yaml",
+    "config_sha256": "0f032cbd9446810ac0fdd77180e01971780d2f088cdc4bdc07ba8ce39ab54789",
+    "calibration_sha256": "0c97636841c4f48c9e492d98b78d8a7c9b7eb6d4160df8669f94f258a52b514c",
+    "seed": 42,
+    "epochs_budget": 2,
+    "epochs_completed": 2,
+    "device": "cpu",
+    "hardware_summary": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (12 threads, CUDA=False)",
+    "python_version": "3.14.3",
+    "torch_version": "2.15.0+cpu",
+    "timestamp": "2026-12-29T13:55:06Z",
+    "git_dirty": true,
+    "is_provisional": true,
+    "reproduce_command": "python scripts/run_v7_3_qualification.py --mode real_visa --categories candle,capsules,pcb1 --epochs 2 --seed 42 --max-train 30 --max-cal 24 --max-tune 24 --max-test 40 --output-json v7_3_real_visa_pilot_s42.json",
+    "is_real": true,
+    "mode": "real_visa",
+    "split_protocol": "official_visa_split_csv",
+    "sample_count": 120
+  },
+  "dataset_audit_status": "PARTIAL",
+  "gates": {
+    "Gate_A_Software_Engineering": {
+      "status": "PASS",
+      "evidence": "Automated pytest suite, packaging, and frontend build checks executed (see CI/test report for exact counts)."
+    },
+    "Gate_B_Real_Dataset_Validation": {
+      "status": "BLOCKED",
+      "evidence": "Genuine external industrial datasets (MVTec AD, VisA, BTAD, MPDD) are not mounted in data/real/. Synthetic fixtures isolated."
+    },
+    "Gate_C_Detection_Localization": {
+      "status": "FAIL",
+      "failed_criteria": [
+        "Image AUROC 0.8933 < 0.98",
+        "Pixel AUROC 0.9803 < 0.99",
+        "IoU 0.1963 < 0.68",
+        "Dice 0.3249 < 0.80",
+        "FAR 18.33% > 5%"
+      ],
+      "evidence": "Failed required criteria on external data: Image AUROC 0.8933 < 0.98; Pixel AUROC 0.9803 < 0.99; IoU 0.1963 < 0.68; Dice 0.3249 < 0.80; FAR 18.33% > 5%."
+    },
+    "Gate_D_Selective_Risk_Policy": {
+      "status": "FAIL",
+      "evidence": "Real-data available=True; any_policy_infeasible=True. Exact Clopper-Pearson upper-bound certification (<1% FP at 95% confidence) requires N_def_accepted >= 299 zero failures on an independent audit set."
+    },
+    "Gate_E_Inference_Latency": {
+      "status": "FAIL",
+      "p95_latency_ms": 786.14,
+      "device": "cpu",
+      "evidence": "Warm P95 latency 786.14 ms >= 100.0 ms target on cpu."
+    },
+    "Gate_F_Industrial_Pilot": {
+      "status": "BLOCKED",
+      "evidence": "Requires physical manufacturing site deployment, camera/PLC integration, and shadow-mode validation."
+    },
+    "Gate_G_Functional_Safety": {
+      "status": "RESTRICTED_ADVISORY_ONLY",
+      "evidence": "Non-safety-related advisory quality inspection software. No SIL (IEC 61508) or PL (ISO 13849-1) certification claimed. Hardware E-stops must remain independent."
+    }
+  },
+  "tracks": {
+    "track_1_in_domain": {
+      "per_category": {
+        "visa/candle": {
+          "dataset": "visa",
+          "provenance": "real_public_dataset",
+          "is_real": true,
+          "split_protocol": "official_visa_split_csv",
+          "partition_counts": {
+            "train": 30,
+            "val_selection": 4,
+            "val_calibration": 24,
+            "val_tuning": 24,
+            "test": 40
+          },
+          "PatchCore": {
+            "image_level": {
+              "auroc": 0.8525,
+              "average_precision": 0.8667,
+              "precision": 0.6061,
+              "recall": 1.0,
+              "f1": 0.7547,
+              "threshold": 1.9348
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9751,
+              "pixel_ap": 0.2373,
+              "aupro": 0.9275,
+              "iou": 0.2228,
+              "dice": 0.3644,
+              "is_constant_map": false,
+              "spatial_variance": 0.147027,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 125,
+                  "detected_count": 77,
+                  "recall": 0.616,
+                  "mean_overlap": 0.5862
+                },
+                "small (0.1-1%)": {
+                  "region_count": 9,
+                  "detected_count": 7,
+                  "recall": 0.7778,
+                  "mean_overlap": 0.4468
+                },
+                "medium (1-5%)": {
+                  "region_count": 1,
+                  "detected_count": 1,
+                  "recall": 1.0,
+                  "mean_overlap": 0.1796
+                },
+                "large (>5%)": {
+                  "region_count": 0,
+                  "detected_count": 0,
+                  "recall": 1.0,
+                  "mean_overlap": 1.0
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.1159,
+              "brier_score": 0.1679,
+              "empirical_false_alarm_rate": 0.65
+            },
+            "efficiency": {
+              "p50_latency_ms": 653.31,
+              "p95_latency_ms": 742.17,
+              "throughput_fps": 1.5
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                2.02044939994812,
+                1.8050001859664917,
+                2.0633509159088135,
+                2.2188057899475098,
+                2.0670461654663086,
+                2.059805154800415,
+                1.8824892044067383,
+                2.037304162979126,
+                2.323842763900757,
+                1.8420844078063965,
+                1.8730841875076294,
+                2.2113680839538574,
+                2.1753180027008057,
+                1.8950269222259521,
+                1.8644685745239258,
+                2.276301145553589,
+                1.781479835510254,
+                2.005768060684204,
+                1.947970986366272,
+                2.0282483100891113,
+                2.1805639266967773,
+                2.2393946647644043,
+                2.2246317863464355,
+                2.0572903156280518,
+                2.069324254989624,
+                2.449815034866333,
+                2.412663221359253,
+                2.349003791809082,
+                2.6445071697235107,
+                2.3387813568115234,
+                2.0600273609161377,
+                2.272244453430176,
+                2.4083340167999268,
+                2.4631001949310303,
+                2.500562906265259,
+                2.190534830093384,
+                2.194530487060547,
+                1.9988577365875244,
+                2.03583025932312,
+                2.3288111686706543
+              ]
+            }
+          },
+          "PaDiM": {
+            "image_level": {
+              "auroc": 0.6425,
+              "average_precision": 0.6243,
+              "precision": 0.5455,
+              "recall": 0.9,
+              "f1": 0.6792,
+              "threshold": 2.8634
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9661,
+              "pixel_ap": 0.0411,
+              "aupro": 0.8879,
+              "iou": 0.0411,
+              "dice": 0.079,
+              "is_constant_map": false,
+              "spatial_variance": 0.327008,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 125,
+                  "detected_count": 28,
+                  "recall": 0.224,
+                  "mean_overlap": 0.1964
+                },
+                "small (0.1-1%)": {
+                  "region_count": 9,
+                  "detected_count": 3,
+                  "recall": 0.3333,
+                  "mean_overlap": 0.0665
+                },
+                "medium (1-5%)": {
+                  "region_count": 1,
+                  "detected_count": 0,
+                  "recall": 0.0,
+                  "mean_overlap": 0.0
+                },
+                "large (>5%)": {
+                  "region_count": 0,
+                  "detected_count": 0,
+                  "recall": 1.0,
+                  "mean_overlap": 1.0
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.1899,
+              "brier_score": 0.2426,
+              "empirical_false_alarm_rate": 0.75
+            },
+            "efficiency": {
+              "p50_latency_ms": 617.64,
+              "p95_latency_ms": 732.04,
+              "throughput_fps": 1.58
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                2.4045469760894775,
+                2.4688546657562256,
+                3.533334493637085,
+                3.02763295173645,
+                3.6121692657470703,
+                3.656067371368408,
+                3.0241527557373047,
+                3.3793346881866455,
+                2.8026347160339355,
+                2.4275057315826416,
+                3.3464508056640625,
+                3.112687826156616,
+                3.595958948135376,
+                3.230527877807617,
+                3.5836575031280518,
+                4.051692962646484,
+                3.430448055267334,
+                2.5467209815979004,
+                3.3221492767333984,
+                2.9633021354675293,
+                3.7329907417297363,
+                3.407149076461792,
+                2.9995148181915283,
+                3.5600039958953857,
+                2.845282554626465,
+                3.4590766429901123,
+                3.211162805557251,
+                3.2804975509643555,
+                3.356287717819214,
+                3.437053680419922,
+                3.2054407596588135,
+                3.843435764312744,
+                3.186073064804077,
+                3.620850086212158,
+                3.9838225841522217,
+                3.1294736862182617,
+                3.5087316036224365,
+                3.690910577774048,
+                2.833402156829834,
+                3.8858871459960938
+              ]
+            }
+          },
+          "VISTA-VLM V7.3 (pretrained)": {
+            "image_level": {
+              "auroc": 0.9075,
+              "average_precision": 0.9029,
+              "precision": 0.8824,
+              "recall": 0.75,
+              "f1": 0.8108,
+              "threshold": 0.5272
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.992,
+              "pixel_ap": 0.2578,
+              "aupro": 0.9323,
+              "iou": 0.2411,
+              "dice": 0.3886,
+              "is_constant_map": false,
+              "spatial_variance": 0.032017,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 125,
+                  "detected_count": 92,
+                  "recall": 0.736,
+                  "mean_overlap": 0.696
+                },
+                "small (0.1-1%)": {
+                  "region_count": 9,
+                  "detected_count": 8,
+                  "recall": 0.8889,
+                  "mean_overlap": 0.6118
+                },
+                "medium (1-5%)": {
+                  "region_count": 1,
+                  "detected_count": 1,
+                  "recall": 1.0,
+                  "mean_overlap": 0.3894
+                },
+                "large (>5%)": {
+                  "region_count": 0,
+                  "detected_count": 0,
+                  "recall": 1.0,
+                  "mean_overlap": 1.0
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.2446,
+              "brier_score": 0.229,
+              "empirical_false_alarm_rate": 0.1
+            },
+            "efficiency": {
+              "p50_latency_ms": 835.05,
+              "p95_latency_ms": 942.0,
+              "throughput_fps": 1.18
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                0.5115039348602295,
+                0.4910809099674225,
+                0.5249664187431335,
+                0.5177707076072693,
+                0.5498432517051697,
+                0.5055633783340454,
+                0.46884971857070923,
+                0.49698033928871155,
+                0.5007755160331726,
+                0.46465176343917847,
+                0.4780242443084717,
+                0.5058709383010864,
+                0.4978164732456207,
+                0.49935585260391235,
+                0.4880707859992981,
+                0.5356093645095825,
+                0.48111921548843384,
+                0.4908372759819031,
+                0.46857014298439026,
+                0.48107004165649414,
+                0.5405774116516113,
+                0.5615513920783997,
+                0.5315543413162231,
+                0.49513521790504456,
+                0.530109167098999,
+                0.5534462928771973,
+                0.5522947311401367,
+                0.5079253911972046,
+                0.532334566116333,
+                0.5214375853538513,
+                0.5196318626403809,
+                0.5288292765617371,
+                0.612582802772522,
+                0.593936026096344,
+                0.5770293474197388,
+                0.5531834363937378,
+                0.546591579914093,
+                0.5271589159965515,
+                0.5256694555282593,
+                0.5498200058937073
+              ]
+            },
+            "selective_prediction": {
+              "policy_status": "NO_VALID_OPERATING_POINT",
+              "total_samples": 40,
+              "accepted_samples": 0,
+              "abstained_samples": 40,
+              "coverage": 0.0,
+              "abstention_rate": 1.0,
+              "human_escalation_rate": 1.0,
+              "total_defective": 20,
+              "defective_accepted": 0,
+              "false_passes": 0,
+              "observed_false_pass_rate": null,
+              "defect_escape_rate_of_all_defects": 0.0,
+              "false_pass_ci_95": [
+                0.0,
+                1.0
+              ],
+              "false_pass_exact_upper_bound_95": 1.0,
+              "total_normal": 20,
+              "normal_accepted": 0,
+              "false_alarms": 0,
+              "observed_false_alarm_rate": null,
+              "false_alarm_ci_95": [
+                0.0,
+                1.0
+              ],
+              "selective_risk": null,
+              "provenance": "real_public_dataset",
+              "is_synthetic": false,
+              "is_sample_size_sufficient_for_1pct": false,
+              "min_zero_failure_defects_required": 299,
+              "guarantee_status": "NO_VALID_OPERATING_POINT_ALL_ROUTED_TO_HUMAN_REVIEW",
+              "sample_size_note": "NO_VALID_OPERATING_POINT: No candidate uncertainty band in [0.0, 0.0669] satisfied target_risk <= 1.00%, min_coverage >= 50.00% (failure counts: {'coverage_below_min': 130, 'defective_accepted_below_min': 0, 'false_pass_risk_exceeded': 70, 'false_alarm_risk_exceeded': 0}). Autonomous operation unqualified; routing to HUMAN_REVIEW."
+            },
+            "selective_policy": {
+              "version": "7.2.0",
+              "category": "candle",
+              "provenance": "real_public_dataset",
+              "calibrated_threshold": 0.527159,
+              "target_risk": 0.01,
+              "max_false_alarm_rate": null,
+              "min_coverage": 0.5,
+              "confidence_level": 0.95,
+              "effective_confidence_level": 0.95,
+              "bonferroni_correction": false,
+              "enforce_upper_bound": false,
+              "min_defective_accepted": 1,
+              "tuning_total_samples": 24,
+              "tuning_total_defective": 12,
+              "tuning_total_normal": 12,
+              "min_zero_failure_defects_for_bound": 299,
+              "num_candidates_evaluated": 200,
+              "num_feasible_candidates": 0,
+              "requires_independent_risk_audit": true,
+              "audit_status": "UNAUDITED",
+              "constraint_failure_counts": {
+                "coverage_below_min": 130,
+                "defective_accepted_below_min": 0,
+                "false_pass_risk_exceeded": 70,
+                "false_alarm_risk_exceeded": 0
+              },
+              "status": "NO_VALID_OPERATING_POINT",
+              "selected_delta": null,
+              "autonomous_qualified": false,
+              "reason": "NO_VALID_OPERATING_POINT: No candidate uncertainty band in [0.0, 0.0669] satisfied target_risk <= 1.00%, min_coverage >= 50.00% (failure counts: {'coverage_below_min': 130, 'defective_accepted_below_min': 0, 'false_pass_risk_exceeded': 70, 'false_alarm_risk_exceeded': 0}). Autonomous operation unqualified; routing to HUMAN_REVIEW.",
+              "selection_metrics": null,
+              "best_observed_candidate": {
+                "delta": 0.035645,
+                "lower_bound": 0.491514,
+                "upper_bound": 0.562804,
+                "total_samples": 24,
+                "total_defective": 12,
+                "total_normal": 12,
+                "accepted_samples": 9,
+                "abstained_samples": 15,
+                "coverage": 0.375,
+                "abstention_rate": 0.625,
+                "human_escalation_rate": 0.625,
+                "defective_accepted": 0,
+                "normal_accepted": 9,
+                "false_passes": 0,
+                "false_alarms": 0,
+                "total_errors": 0,
+                "false_pass_rate": null,
+                "defect_escape_rate_of_all_defects": 0.0,
+                "false_alarm_rate": 0.0,
+                "selective_risk": 0.0,
+                "false_pass_ci": [
+                  0.0,
+                  1.0
+                ],
+                "false_pass_exact_upper_bound": 1.0,
+                "false_alarm_ci": [
+                  0.0,
+                  0.299145
+                ],
+                "false_alarm_exact_upper_bound": 0.283129,
+                "selective_risk_ci": [
+                  0.0,
+                  0.299145
+                ],
+                "selective_risk_exact_upper_bound": 0.283129
+              },
+              "sha256": "df06fe8735aefb99508ceb89861ab3cb0301dd27ecae3529647062b1da3e4b12"
+            },
+            "selective_strict_upper_bound_policy": {
+              "version": "7.2.0",
+              "category": "candle",
+              "provenance": "real_public_dataset",
+              "calibrated_threshold": 0.527159,
+              "target_risk": 0.01,
+              "max_false_alarm_rate": null,
+              "min_coverage": 0.5,
+              "confidence_level": 0.95,
+              "effective_confidence_level": 0.95,
+              "bonferroni_correction": false,
+              "enforce_upper_bound": true,
+              "min_defective_accepted": 1,
+              "tuning_total_samples": 24,
+              "tuning_total_defective": 12,
+              "tuning_total_normal": 12,
+              "min_zero_failure_defects_for_bound": 299,
+              "num_candidates_evaluated": 200,
+              "num_feasible_candidates": 0,
+              "requires_independent_risk_audit": true,
+              "audit_status": "UNAUDITED",
+              "constraint_failure_counts": {
+                "coverage_below_min": 130,
+                "defective_accepted_below_min": 0,
+                "false_pass_risk_exceeded": 70,
+                "false_alarm_risk_exceeded": 0
+              },
+              "status": "NO_VALID_OPERATING_POINT",
+              "selected_delta": null,
+              "autonomous_qualified": false,
+              "reason": "NO_VALID_OPERATING_POINT: Exact one-sided 95% Clopper-Pearson upper bound cannot fall <= 1.00% with only N_def=12 tuning defects (minimum 299 zero-failure accepted defects required). Autonomous operation unqualified; routing to HUMAN_REVIEW.",
+              "selection_metrics": null,
+              "best_observed_candidate": {
+                "delta": 0.035645,
+                "lower_bound": 0.491514,
+                "upper_bound": 0.562804,
+                "total_samples": 24,
+                "total_defective": 12,
+                "total_normal": 12,
+                "accepted_samples": 9,
+                "abstained_samples": 15,
+                "coverage": 0.375,
+                "abstention_rate": 0.625,
+                "human_escalation_rate": 0.625,
+                "defective_accepted": 0,
+                "normal_accepted": 9,
+                "false_passes": 0,
+                "false_alarms": 0,
+                "total_errors": 0,
+                "false_pass_rate": null,
+                "defect_escape_rate_of_all_defects": 0.0,
+                "false_alarm_rate": 0.0,
+                "selective_risk": 0.0,
+                "false_pass_ci": [
+                  0.0,
+                  1.0
+                ],
+                "false_pass_exact_upper_bound": 1.0,
+                "false_alarm_ci": [
+                  0.0,
+                  0.299145
+                ],
+                "false_alarm_exact_upper_bound": 0.283129,
+                "selective_risk_ci": [
+                  0.0,
+                  0.299145
+                ],
+                "selective_risk_exact_upper_bound": 0.283129
+              },
+              "sha256": "ab8c0d5a4df837fa750c5ec5d91231030c13d0400d3fa6cb200f76ce51d6cdab"
+            },
+            "training_summary": {
+              "best_epoch": 2,
+              "total_epochs_run": 2,
+              "early_stopped": false,
+              "best_selection_metric": 1.851875,
+              "best_checkpoint_sha256": "2507b8366e0af8fee8d32b1ced7cd63dc2d5a8567a69e273ebfc58f7a9ab5f7c",
+              "total_duration_s": 76.634,
+              "peak_gpu_memory_mb": null,
+              "diagnostics": {
+                "epochs_analyzed": 2,
+                "train_loss_start": 1.84001,
+                "train_loss_end": 1.81183,
+                "train_loss_min": 1.81183,
+                "val_loss_best": 1.85187,
+                "best_val_epoch": 2,
+                "train_loss_relative_change": -0.0153,
+                "unstable_loss": false,
+                "gradient_explosion": false,
+                "vanishing_gradients": false,
+                "underfitting_flag": true,
+                "overfitting_flag": false,
+                "validation_degradation_flag": false,
+                "synthetic_anomaly_overfitting_flag": false,
+                "tail_loss_stable": false,
+                "converged_evidence": false,
+                "warnings": [
+                  "POSSIBLE_UNDERFITTING: Train loss changed by only -1.53% from first to last epoch.",
+                  "INSUFFICIENT_EPOCHS: Only 2 epoch(s) executed; cannot establish convergence."
+                ]
+              }
+            }
+          }
+        },
+        "visa/capsules": {
+          "dataset": "visa",
+          "provenance": "real_public_dataset",
+          "is_real": true,
+          "split_protocol": "official_visa_split_csv",
+          "partition_counts": {
+            "train": 30,
+            "val_selection": 4,
+            "val_calibration": 24,
+            "val_tuning": 24,
+            "test": 40
+          },
+          "PatchCore": {
+            "image_level": {
+              "auroc": 1.0,
+              "average_precision": 1.0,
+              "precision": 1.0,
+              "recall": 0.88,
+              "f1": 0.9362,
+              "threshold": 2.2748
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9539,
+              "pixel_ap": 0.363,
+              "aupro": 0.9715,
+              "iou": 0.1596,
+              "dice": 0.2752,
+              "is_constant_map": false,
+              "spatial_variance": 0.132394,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 40,
+                  "detected_count": 17,
+                  "recall": 0.425,
+                  "mean_overlap": 0.2567
+                },
+                "small (0.1-1%)": {
+                  "region_count": 9,
+                  "detected_count": 9,
+                  "recall": 1.0,
+                  "mean_overlap": 0.4941
+                },
+                "medium (1-5%)": {
+                  "region_count": 8,
+                  "detected_count": 2,
+                  "recall": 0.25,
+                  "mean_overlap": 0.1087
+                },
+                "large (>5%)": {
+                  "region_count": 0,
+                  "detected_count": 0,
+                  "recall": 1.0,
+                  "mean_overlap": 1.0
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.2086,
+              "brier_score": 0.0759,
+              "empirical_false_alarm_rate": 0.0
+            },
+            "efficiency": {
+              "p50_latency_ms": 640.64,
+              "p95_latency_ms": 721.19,
+              "throughput_fps": 1.54
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                1.8431501388549805,
+                1.8890427350997925,
+                2.0341203212738037,
+                1.8783252239227295,
+                1.8866370916366577,
+                1.8649035692214966,
+                1.8644092082977295,
+                2.0816493034362793,
+                1.8592793941497803,
+                2.144516706466675,
+                1.8875503540039062,
+                2.0209484100341797,
+                2.070404052734375,
+                1.9143232107162476,
+                1.9117803573608398,
+                2.334726572036743,
+                2.573582172393799,
+                2.31524395942688,
+                2.4096789360046387,
+                2.275987148284912,
+                2.388160467147827,
+                2.2146527767181396,
+                2.31947922706604,
+                2.353567123413086,
+                2.5088350772857666,
+                2.521076202392578,
+                2.1813554763793945,
+                2.316433906555176,
+                2.4826433658599854,
+                2.4562947750091553,
+                2.3963136672973633,
+                2.503089666366577,
+                2.238316535949707,
+                2.2811858654022217,
+                2.422084331512451,
+                2.2761335372924805,
+                2.4426510334014893,
+                2.3123717308044434,
+                2.3284943103790283,
+                2.2925310134887695
+              ]
+            }
+          },
+          "PaDiM": {
+            "image_level": {
+              "auroc": 0.6827,
+              "average_precision": 0.8015,
+              "precision": 0.6667,
+              "recall": 0.96,
+              "f1": 0.7869,
+              "threshold": 3.5018
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9097,
+              "pixel_ap": 0.0365,
+              "aupro": 0.6287,
+              "iou": 0.0276,
+              "dice": 0.0538,
+              "is_constant_map": false,
+              "spatial_variance": 0.551133,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 40,
+                  "detected_count": 19,
+                  "recall": 0.475,
+                  "mean_overlap": 0.4133
+                },
+                "small (0.1-1%)": {
+                  "region_count": 9,
+                  "detected_count": 8,
+                  "recall": 0.8889,
+                  "mean_overlap": 0.6244
+                },
+                "medium (1-5%)": {
+                  "region_count": 8,
+                  "detected_count": 8,
+                  "recall": 1.0,
+                  "mean_overlap": 0.6321
+                },
+                "large (>5%)": {
+                  "region_count": 0,
+                  "detected_count": 0,
+                  "recall": 1.0,
+                  "mean_overlap": 1.0
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.1466,
+              "brier_score": 0.2208,
+              "empirical_false_alarm_rate": 0.8
+            },
+            "efficiency": {
+              "p50_latency_ms": 648.63,
+              "p95_latency_ms": 773.52,
+              "throughput_fps": 1.51
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                3.856353521347046,
+                4.030629634857178,
+                3.3220999240875244,
+                3.9013378620147705,
+                3.9774982929229736,
+                3.441981077194214,
+                3.3998048305511475,
+                3.8286051750183105,
+                4.30350399017334,
+                4.114798545837402,
+                3.781019926071167,
+                3.874911308288574,
+                3.803421974182129,
+                3.703688621520996,
+                3.596904754638672,
+                3.6684610843658447,
+                3.3591175079345703,
+                4.391057968139648,
+                3.774691104888916,
+                4.290633201599121,
+                4.143770694732666,
+                3.9357001781463623,
+                4.162064075469971,
+                3.926525592803955,
+                4.161856651306152,
+                3.755965232849121,
+                4.041308879852295,
+                4.222002029418945,
+                3.729827880859375,
+                3.989487886428833,
+                4.154738903045654,
+                4.287352561950684,
+                4.33351469039917,
+                4.137829303741455,
+                4.345841884613037,
+                3.961667776107788,
+                3.701218843460083,
+                3.698617935180664,
+                3.7568740844726562,
+                3.837754487991333
+              ]
+            }
+          },
+          "VISTA-VLM V7.3 (pretrained)": {
+            "image_level": {
+              "auroc": 1.0,
+              "average_precision": 1.0,
+              "precision": 1.0,
+              "recall": 0.64,
+              "f1": 0.7805,
+              "threshold": 0.4793
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9742,
+              "pixel_ap": 0.3044,
+              "aupro": 0.9753,
+              "iou": 0.1229,
+              "dice": 0.2188,
+              "is_constant_map": false,
+              "spatial_variance": 0.023521,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 40,
+                  "detected_count": 3,
+                  "recall": 0.075,
+                  "mean_overlap": 0.0406
+                },
+                "small (0.1-1%)": {
+                  "region_count": 9,
+                  "detected_count": 8,
+                  "recall": 0.8889,
+                  "mean_overlap": 0.5191
+                },
+                "medium (1-5%)": {
+                  "region_count": 8,
+                  "detected_count": 3,
+                  "recall": 0.375,
+                  "mean_overlap": 0.0722
+                },
+                "large (>5%)": {
+                  "region_count": 0,
+                  "detected_count": 0,
+                  "recall": 1.0,
+                  "mean_overlap": 1.0
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.1622,
+              "brier_score": 0.2348,
+              "empirical_false_alarm_rate": 0.0
+            },
+            "efficiency": {
+              "p50_latency_ms": 864.73,
+              "p95_latency_ms": 1171.98,
+              "throughput_fps": 1.08
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                0.4112577438354492,
+                0.41114622354507446,
+                0.43926408886909485,
+                0.41617533564567566,
+                0.4383508265018463,
+                0.43042507767677307,
+                0.42191970348358154,
+                0.4416947364807129,
+                0.42280906438827515,
+                0.4407976269721985,
+                0.4208560585975647,
+                0.4272630214691162,
+                0.43157777190208435,
+                0.42885246872901917,
+                0.4238049387931824,
+                0.47897687554359436,
+                0.48270589113235474,
+                0.46615469455718994,
+                0.4729349613189697,
+                0.4705190658569336,
+                0.47164803743362427,
+                0.46985143423080444,
+                0.4493478238582611,
+                0.49979013204574585,
+                0.50334632396698,
+                0.5135034918785095,
+                0.4828832745552063,
+                0.4979654550552368,
+                0.5128204822540283,
+                0.45597922801971436,
+                0.49030500650405884,
+                0.510024905204773,
+                0.4871941804885864,
+                0.4885966181755066,
+                0.5050709843635559,
+                0.48050379753112793,
+                0.4909053444862366,
+                0.47975051403045654,
+                0.4655570089817047,
+                0.4803980588912964
+              ]
+            },
+            "selective_prediction": {
+              "policy_status": "NO_VALID_OPERATING_POINT",
+              "total_samples": 40,
+              "accepted_samples": 0,
+              "abstained_samples": 40,
+              "coverage": 0.0,
+              "abstention_rate": 1.0,
+              "human_escalation_rate": 1.0,
+              "total_defective": 25,
+              "defective_accepted": 0,
+              "false_passes": 0,
+              "observed_false_pass_rate": null,
+              "defect_escape_rate_of_all_defects": 0.0,
+              "false_pass_ci_95": [
+                0.0,
+                1.0
+              ],
+              "false_pass_exact_upper_bound_95": 1.0,
+              "total_normal": 15,
+              "normal_accepted": 0,
+              "false_alarms": 0,
+              "observed_false_alarm_rate": null,
+              "false_alarm_ci_95": [
+                0.0,
+                1.0
+              ],
+              "selective_risk": null,
+              "provenance": "real_public_dataset",
+              "is_synthetic": false,
+              "is_sample_size_sufficient_for_1pct": false,
+              "min_zero_failure_defects_required": 299,
+              "guarantee_status": "NO_VALID_OPERATING_POINT_ALL_ROUTED_TO_HUMAN_REVIEW",
+              "sample_size_note": "NO_VALID_OPERATING_POINT: No candidate uncertainty band in [0.0, 0.0586] satisfied target_risk <= 1.00%, min_coverage >= 50.00% (failure counts: {'coverage_below_min': 134, 'defective_accepted_below_min': 0, 'false_pass_risk_exceeded': 66, 'false_alarm_risk_exceeded': 0}). Autonomous operation unqualified; routing to HUMAN_REVIEW."
+            },
+            "selective_policy": {
+              "version": "7.2.0",
+              "category": "capsules",
+              "provenance": "real_public_dataset",
+              "calibrated_threshold": 0.479317,
+              "target_risk": 0.01,
+              "max_false_alarm_rate": null,
+              "min_coverage": 0.5,
+              "confidence_level": 0.95,
+              "effective_confidence_level": 0.95,
+              "bonferroni_correction": false,
+              "enforce_upper_bound": false,
+              "min_defective_accepted": 1,
+              "tuning_total_samples": 24,
+              "tuning_total_defective": 15,
+              "tuning_total_normal": 9,
+              "min_zero_failure_defects_for_bound": 299,
+              "num_candidates_evaluated": 200,
+              "num_feasible_candidates": 0,
+              "requires_independent_risk_audit": true,
+              "audit_status": "UNAUDITED",
+              "constraint_failure_counts": {
+                "coverage_below_min": 134,
+                "defective_accepted_below_min": 0,
+                "false_pass_risk_exceeded": 66,
+                "false_alarm_risk_exceeded": 0
+              },
+              "status": "NO_VALID_OPERATING_POINT",
+              "selected_delta": null,
+              "autonomous_qualified": false,
+              "reason": "NO_VALID_OPERATING_POINT: No candidate uncertainty band in [0.0, 0.0586] satisfied target_risk <= 1.00%, min_coverage >= 50.00% (failure counts: {'coverage_below_min': 134, 'defective_accepted_below_min': 0, 'false_pass_risk_exceeded': 66, 'false_alarm_risk_exceeded': 0}). Autonomous operation unqualified; routing to HUMAN_REVIEW.",
+              "selection_metrics": null,
+              "best_observed_candidate": {
+                "delta": 0.022364,
+                "lower_bound": 0.456953,
+                "upper_bound": 0.501682,
+                "total_samples": 24,
+                "total_defective": 15,
+                "total_normal": 9,
+                "accepted_samples": 10,
+                "abstained_samples": 14,
+                "coverage": 0.416667,
+                "abstention_rate": 0.583333,
+                "human_escalation_rate": 0.583333,
+                "defective_accepted": 1,
+                "normal_accepted": 9,
+                "false_passes": 0,
+                "false_alarms": 0,
+                "total_errors": 0,
+                "false_pass_rate": 0.0,
+                "defect_escape_rate_of_all_defects": 0.0,
+                "false_alarm_rate": 0.0,
+                "selective_risk": 0.0,
+                "false_pass_ci": [
+                  0.0,
+                  0.793451
+                ],
+                "false_pass_exact_upper_bound": 0.95,
+                "false_alarm_ci": [
+                  0.0,
+                  0.299145
+                ],
+                "false_alarm_exact_upper_bound": 0.283129,
+                "selective_risk_ci": [
+                  0.0,
+                  0.277533
+                ],
+                "selective_risk_exact_upper_bound": 0.258866
+              },
+              "sha256": "a3530c89c8f9ad26c89bc57309c91ad43550ea84ff5c8b27f19e1471802c56a0"
+            },
+            "selective_strict_upper_bound_policy": {
+              "version": "7.2.0",
+              "category": "capsules",
+              "provenance": "real_public_dataset",
+              "calibrated_threshold": 0.479317,
+              "target_risk": 0.01,
+              "max_false_alarm_rate": null,
+              "min_coverage": 0.5,
+              "confidence_level": 0.95,
+              "effective_confidence_level": 0.95,
+              "bonferroni_correction": false,
+              "enforce_upper_bound": true,
+              "min_defective_accepted": 1,
+              "tuning_total_samples": 24,
+              "tuning_total_defective": 15,
+              "tuning_total_normal": 9,
+              "min_zero_failure_defects_for_bound": 299,
+              "num_candidates_evaluated": 200,
+              "num_feasible_candidates": 0,
+              "requires_independent_risk_audit": true,
+              "audit_status": "UNAUDITED",
+              "constraint_failure_counts": {
+                "coverage_below_min": 134,
+                "defective_accepted_below_min": 0,
+                "false_pass_risk_exceeded": 66,
+                "false_alarm_risk_exceeded": 0
+              },
+              "status": "NO_VALID_OPERATING_POINT",
+              "selected_delta": null,
+              "autonomous_qualified": false,
+              "reason": "NO_VALID_OPERATING_POINT: Exact one-sided 95% Clopper-Pearson upper bound cannot fall <= 1.00% with only N_def=15 tuning defects (minimum 299 zero-failure accepted defects required). Autonomous operation unqualified; routing to HUMAN_REVIEW.",
+              "selection_metrics": null,
+              "best_observed_candidate": {
+                "delta": 0.022364,
+                "lower_bound": 0.456953,
+                "upper_bound": 0.501682,
+                "total_samples": 24,
+                "total_defective": 15,
+                "total_normal": 9,
+                "accepted_samples": 10,
+                "abstained_samples": 14,
+                "coverage": 0.416667,
+                "abstention_rate": 0.583333,
+                "human_escalation_rate": 0.583333,
+                "defective_accepted": 1,
+                "normal_accepted": 9,
+                "false_passes": 0,
+                "false_alarms": 0,
+                "total_errors": 0,
+                "false_pass_rate": 0.0,
+                "defect_escape_rate_of_all_defects": 0.0,
+                "false_alarm_rate": 0.0,
+                "selective_risk": 0.0,
+                "false_pass_ci": [
+                  0.0,
+                  0.793451
+                ],
+                "false_pass_exact_upper_bound": 0.95,
+                "false_alarm_ci": [
+                  0.0,
+                  0.299145
+                ],
+                "false_alarm_exact_upper_bound": 0.283129,
+                "selective_risk_ci": [
+                  0.0,
+                  0.277533
+                ],
+                "selective_risk_exact_upper_bound": 0.258866
+              },
+              "sha256": "8dffb5eaf319a963b8b9d7774a5b79a7c0894a198864bfc31ef24994de8fa96e"
+            },
+            "training_summary": {
+              "best_epoch": 1,
+              "total_epochs_run": 2,
+              "early_stopped": false,
+              "best_selection_metric": 1.821153,
+              "best_checkpoint_sha256": "f9243bb681831b6fc4893adebbb1415f5ce36e8e2492b01a60f7444bbf6d0636",
+              "total_duration_s": 82.253,
+              "peak_gpu_memory_mb": null,
+              "diagnostics": {
+                "epochs_analyzed": 2,
+                "train_loss_start": 1.8731,
+                "train_loss_end": 1.84615,
+                "train_loss_min": 1.84615,
+                "val_loss_best": 1.82115,
+                "best_val_epoch": 1,
+                "train_loss_relative_change": -0.0144,
+                "unstable_loss": false,
+                "gradient_explosion": false,
+                "vanishing_gradients": false,
+                "underfitting_flag": true,
+                "overfitting_flag": false,
+                "validation_degradation_flag": false,
+                "synthetic_anomaly_overfitting_flag": false,
+                "tail_loss_stable": false,
+                "converged_evidence": false,
+                "warnings": [
+                  "POSSIBLE_UNDERFITTING: Train loss changed by only -1.44% from first to last epoch.",
+                  "INSUFFICIENT_EPOCHS: Only 2 epoch(s) executed; cannot establish convergence."
+                ]
+              }
+            }
+          }
+        },
+        "visa/pcb1": {
+          "dataset": "visa",
+          "provenance": "real_public_dataset",
+          "is_real": true,
+          "split_protocol": "official_visa_split_csv",
+          "partition_counts": {
+            "train": 30,
+            "val_selection": 4,
+            "val_calibration": 24,
+            "val_tuning": 24,
+            "test": 40
+          },
+          "PatchCore": {
+            "image_level": {
+              "auroc": 0.8425,
+              "average_precision": 0.8649,
+              "precision": 0.7647,
+              "recall": 0.65,
+              "f1": 0.7027,
+              "threshold": 2.157
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9771,
+              "pixel_ap": 0.4851,
+              "aupro": 0.9338,
+              "iou": 0.2031,
+              "dice": 0.3377,
+              "is_constant_map": false,
+              "spatial_variance": 0.154405,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 46,
+                  "detected_count": 6,
+                  "recall": 0.1304,
+                  "mean_overlap": 0.1059
+                },
+                "small (0.1-1%)": {
+                  "region_count": 16,
+                  "detected_count": 5,
+                  "recall": 0.3125,
+                  "mean_overlap": 0.1158
+                },
+                "medium (1-5%)": {
+                  "region_count": 2,
+                  "detected_count": 0,
+                  "recall": 0.0,
+                  "mean_overlap": 0.0626
+                },
+                "large (>5%)": {
+                  "region_count": 3,
+                  "detected_count": 3,
+                  "recall": 1.0,
+                  "mean_overlap": 0.2895
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.1643,
+              "brier_score": 0.1496,
+              "empirical_false_alarm_rate": 0.2
+            },
+            "efficiency": {
+              "p50_latency_ms": 701.76,
+              "p95_latency_ms": 807.94,
+              "throughput_fps": 1.41
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                1.7081427574157715,
+                1.6932414770126343,
+                1.9852395057678223,
+                1.7676712274551392,
+                1.9649927616119385,
+                1.6994116306304932,
+                1.8871467113494873,
+                1.7654985189437866,
+                2.135690927505493,
+                2.1549947261810303,
+                2.205923080444336,
+                2.1578526496887207,
+                2.1597936153411865,
+                2.1600489616394043,
+                2.130105972290039,
+                2.1531472206115723,
+                1.7117735147476196,
+                2.122431755065918,
+                1.7618424892425537,
+                1.6940042972564697,
+                2.069242238998413,
+                2.159773826599121,
+                2.1135125160217285,
+                2.1383402347564697,
+                2.24422025680542,
+                2.35772442817688,
+                2.395059823989868,
+                2.3752570152282715,
+                2.2330031394958496,
+                2.158440589904785,
+                2.099997043609619,
+                2.118964672088623,
+                2.147228240966797,
+                2.1975245475769043,
+                2.2120113372802734,
+                2.1264121532440186,
+                2.2372028827667236,
+                2.381526470184326,
+                2.3266360759735107,
+                2.281858205795288
+              ]
+            }
+          },
+          "PaDiM": {
+            "image_level": {
+              "auroc": 0.6525,
+              "average_precision": 0.5863,
+              "precision": 0.6429,
+              "recall": 0.9,
+              "f1": 0.75,
+              "threshold": 3.9391
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9001,
+              "pixel_ap": 0.0383,
+              "aupro": 0.6808,
+              "iou": 0.0108,
+              "dice": 0.0214,
+              "is_constant_map": false,
+              "spatial_variance": 0.587213,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 46,
+                  "detected_count": 3,
+                  "recall": 0.0652,
+                  "mean_overlap": 0.0435
+                },
+                "small (0.1-1%)": {
+                  "region_count": 16,
+                  "detected_count": 1,
+                  "recall": 0.0625,
+                  "mean_overlap": 0.0093
+                },
+                "medium (1-5%)": {
+                  "region_count": 2,
+                  "detected_count": 0,
+                  "recall": 0.0,
+                  "mean_overlap": 0.0
+                },
+                "large (>5%)": {
+                  "region_count": 3,
+                  "detected_count": 0,
+                  "recall": 0.0,
+                  "mean_overlap": 0.0217
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.1403,
+              "brier_score": 0.238,
+              "empirical_false_alarm_rate": 0.5
+            },
+            "efficiency": {
+              "p50_latency_ms": 663.74,
+              "p95_latency_ms": 734.89,
+              "throughput_fps": 1.51
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                3.4345545768737793,
+                2.6795244216918945,
+                3.8391432762145996,
+                4.319371223449707,
+                3.143279790878296,
+                3.105438709259033,
+                4.111917495727539,
+                3.2843990325927734,
+                5.038465976715088,
+                4.542353630065918,
+                3.873861789703369,
+                4.593479156494141,
+                4.341431617736816,
+                4.250871658325195,
+                4.216210842132568,
+                4.702704429626465,
+                3.507835865020752,
+                3.1289865970611572,
+                2.774600028991699,
+                4.032569885253906,
+                4.2941436767578125,
+                4.092648506164551,
+                4.3288044929504395,
+                4.189042091369629,
+                3.989980697631836,
+                4.182393550872803,
+                4.627847671508789,
+                4.010097980499268,
+                4.209100723266602,
+                4.301492214202881,
+                4.2066121101379395,
+                4.058381080627441,
+                4.30311918258667,
+                4.34876012802124,
+                4.583451271057129,
+                3.3276419639587402,
+                3.155973434448242,
+                4.756202220916748,
+                4.543185234069824,
+                4.417204856872559
+              ]
+            }
+          },
+          "VISTA-VLM V7.3 (pretrained)": {
+            "image_level": {
+              "auroc": 0.7725,
+              "average_precision": 0.7474,
+              "precision": 0.6897,
+              "recall": 1.0,
+              "f1": 0.8163,
+              "threshold": 0.5578
+            },
+            "pixel_level": {
+              "pixel_auroc": 0.9746,
+              "pixel_ap": 0.2942,
+              "aupro": 0.9213,
+              "iou": 0.225,
+              "dice": 0.3674,
+              "is_constant_map": false,
+              "spatial_variance": 0.043409,
+              "defect_size_stratification": {
+                "tiny (<0.1%)": {
+                  "region_count": 46,
+                  "detected_count": 3,
+                  "recall": 0.0652,
+                  "mean_overlap": 0.0293
+                },
+                "small (0.1-1%)": {
+                  "region_count": 16,
+                  "detected_count": 11,
+                  "recall": 0.6875,
+                  "mean_overlap": 0.3671
+                },
+                "medium (1-5%)": {
+                  "region_count": 2,
+                  "detected_count": 2,
+                  "recall": 1.0,
+                  "mean_overlap": 0.5555
+                },
+                "large (>5%)": {
+                  "region_count": 3,
+                  "detected_count": 3,
+                  "recall": 1.0,
+                  "mean_overlap": 0.2562
+                }
+              }
+            },
+            "reliability": {
+              "ece": 0.174,
+              "brier_score": 0.2369,
+              "empirical_false_alarm_rate": 0.45
+            },
+            "efficiency": {
+              "p50_latency_ms": 879.78,
+              "p95_latency_ms": 927.39,
+              "throughput_fps": 1.15
+            },
+            "raw_scores": {
+              "y_true": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "y_scores": [
+                0.5359965562820435,
+                0.5093908905982971,
+                0.5733898878097534,
+                0.5213227272033691,
+                0.5339440107345581,
+                0.545835018157959,
+                0.5234843492507935,
+                0.5443969368934631,
+                0.6079156398773193,
+                0.600585401058197,
+                0.6100387573242188,
+                0.6098880767822266,
+                0.6172120571136475,
+                0.6036362648010254,
+                0.6036088466644287,
+                0.6105970740318298,
+                0.5271279811859131,
+                0.5503838062286377,
+                0.509713888168335,
+                0.5292850732803345,
+                0.6160784363746643,
+                0.5979101657867432,
+                0.6022999286651611,
+                0.603961706161499,
+                0.6047554016113281,
+                0.6256415247917175,
+                0.6149562001228333,
+                0.6222242116928101,
+                0.6203000545501709,
+                0.6026074290275574,
+                0.6001694202423096,
+                0.6066834330558777,
+                0.6074288487434387,
+                0.6006522178649902,
+                0.6071262359619141,
+                0.5803623199462891,
+                0.5964854955673218,
+                0.6115431189537048,
+                0.6049179434776306,
+                0.6054654717445374
+              ]
+            },
+            "selective_prediction": {
+              "policy_status": "VALID_EMPIRICAL_UNBOUNDED",
+              "total_samples": 40,
+              "accepted_samples": 40,
+              "abstained_samples": 0,
+              "coverage": 1.0,
+              "abstention_rate": 0.0,
+              "human_escalation_rate": 0.0,
+              "total_defective": 20,
+              "defective_accepted": 20,
+              "false_passes": 0,
+              "observed_false_pass_rate": 0.0,
+              "defect_escape_rate_of_all_defects": 0.0,
+              "false_pass_ci_95": [
+                0.0,
+                0.1611
+              ],
+              "false_pass_exact_upper_bound_95": 0.1391,
+              "total_normal": 20,
+              "normal_accepted": 20,
+              "false_alarms": 9,
+              "observed_false_alarm_rate": 0.45,
+              "false_alarm_ci_95": [
+                0.2582,
+                0.6579
+              ],
+              "selective_risk": 0.225,
+              "confidence_level": 0.95,
+              "target_risk": 0.01,
+              "provenance": "real_public_dataset",
+              "is_synthetic": false,
+              "is_sample_size_sufficient_for_1pct": false,
+              "min_zero_failure_defects_required": 299,
+              "guarantee_status": "SAMPLE_SIZE_LIMITED_ESTIMATE",
+              "sample_size_note": "Accepted defective sample size (N_def_accepted=20 < 299) is insufficient to certify 1.00% at 95% confidence; exact upper bound is 13.91%."
+            },
+            "selective_policy": {
+              "version": "7.2.0",
+              "category": "pcb1",
+              "provenance": "real_public_dataset",
+              "calibrated_threshold": 0.557773,
+              "target_risk": 0.01,
+              "max_false_alarm_rate": null,
+              "min_coverage": 0.5,
+              "confidence_level": 0.95,
+              "effective_confidence_level": 0.95,
+              "bonferroni_correction": false,
+              "enforce_upper_bound": false,
+              "min_defective_accepted": 1,
+              "tuning_total_samples": 24,
+              "tuning_total_defective": 12,
+              "tuning_total_normal": 12,
+              "min_zero_failure_defects_for_bound": 299,
+              "num_candidates_evaluated": 200,
+              "num_feasible_candidates": 122,
+              "requires_independent_risk_audit": true,
+              "audit_status": "UNAUDITED",
+              "constraint_failure_counts": {
+                "coverage_below_min": 78,
+                "defective_accepted_below_min": 0,
+                "false_pass_risk_exceeded": 0,
+                "false_alarm_risk_exceeded": 0
+              },
+              "status": "VALID_EMPIRICAL_UNBOUNDED",
+              "selected_delta": 0.0,
+              "autonomous_qualified": false,
+              "reason": "Feasible operating point selected: delta=0.0000, coverage=100.00%, observed_fp_rate=0.00%, exact_ub_95=22.09%. NOTE: Selected on observed risk only (enforce_upper_bound=False); exact upper bound NOT satisfied unless audited.",
+              "selection_metrics": {
+                "delta": 0.0,
+                "lower_bound": 0.557773,
+                "upper_bound": 0.557773,
+                "total_samples": 24,
+                "total_defective": 12,
+                "total_normal": 12,
+                "accepted_samples": 24,
+                "abstained_samples": 0,
+                "coverage": 1.0,
+                "abstention_rate": 0.0,
+                "human_escalation_rate": 0.0,
+                "defective_accepted": 12,
+                "normal_accepted": 12,
+                "false_passes": 0,
+                "false_alarms": 1,
+                "total_errors": 1,
+                "false_pass_rate": 0.0,
+                "defect_escape_rate_of_all_defects": 0.0,
+                "false_alarm_rate": 0.083333,
+                "selective_risk": 0.041667,
+                "false_pass_ci": [
+                  0.0,
+                  0.242494
+                ],
+                "false_pass_exact_upper_bound": 0.220922,
+                "false_alarm_ci": [
+                  0.014865,
+                  0.35388
+                ],
+                "false_alarm_exact_upper_bound": 0.338681,
+                "selective_risk_ci": [
+                  0.007393,
+                  0.202418
+                ],
+                "selective_risk_exact_upper_bound": 0.182892
+              },
+              "best_observed_candidate": {
+                "delta": 0.0,
+                "lower_bound": 0.557773,
+                "upper_bound": 0.557773,
+                "total_samples": 24,
+                "total_defective": 12,
+                "total_normal": 12,
+                "accepted_samples": 24,
+                "abstained_samples": 0,
+                "coverage": 1.0,
+                "abstention_rate": 0.0,
+                "human_escalation_rate": 0.0,
+                "defective_accepted": 12,
+                "normal_accepted": 12,
+                "false_passes": 0,
+                "false_alarms": 1,
+                "total_errors": 1,
+                "false_pass_rate": 0.0,
+                "defect_escape_rate_of_all_defects": 0.0,
+                "false_alarm_rate": 0.083333,
+                "selective_risk": 0.041667,
+                "false_pass_ci": [
+                  0.0,
+                  0.242494
+                ],
+                "false_pass_exact_upper_bound": 0.220922,
+                "false_alarm_ci": [
+                  0.014865,
+                  0.35388
+                ],
+                "false_alarm_exact_upper_bound": 0.338681,
+                "selective_risk_ci": [
+                  0.007393,
+                  0.202418
+                ],
+                "selective_risk_exact_upper_bound": 0.182892
+              },
+              "sha256": "4304e76d4de6ffe8f3732d8ea227ba016bf854656edd33dd11e0439d141c131b"
+            },
+            "selective_strict_upper_bound_policy": {
+              "version": "7.2.0",
+              "category": "pcb1",
+              "provenance": "real_public_dataset",
+              "calibrated_threshold": 0.557773,
+              "target_risk": 0.01,
+              "max_false_alarm_rate": null,
+              "min_coverage": 0.5,
+              "confidence_level": 0.95,
+              "effective_confidence_level": 0.95,
+              "bonferroni_correction": false,
+              "enforce_upper_bound": true,
+              "min_defective_accepted": 1,
+              "tuning_total_samples": 24,
+              "tuning_total_defective": 12,
+              "tuning_total_normal": 12,
+              "min_zero_failure_defects_for_bound": 299,
+              "num_candidates_evaluated": 200,
+              "num_feasible_candidates": 0,
+              "requires_independent_risk_audit": true,
+              "audit_status": "UNAUDITED",
+              "constraint_failure_counts": {
+                "coverage_below_min": 78,
+                "defective_accepted_below_min": 0,
+                "false_pass_risk_exceeded": 122,
+                "false_alarm_risk_exceeded": 0
+              },
+              "status": "NO_VALID_OPERATING_POINT",
+              "selected_delta": null,
+              "autonomous_qualified": false,
+              "reason": "NO_VALID_OPERATING_POINT: Exact one-sided 95% Clopper-Pearson upper bound cannot fall <= 1.00% with only N_def=12 tuning defects (minimum 299 zero-failure accepted defects required). Autonomous operation unqualified; routing to HUMAN_REVIEW.",
+              "selection_metrics": null,
+              "best_observed_candidate": {
+                "delta": 0.008895,
+                "lower_bound": 0.548878,
+                "upper_bound": 0.566667,
+                "total_samples": 24,
+                "total_defective": 12,
+                "total_normal": 12,
+                "accepted_samples": 22,
+                "abstained_samples": 2,
+                "coverage": 0.916667,
+                "abstention_rate": 0.083333,
+                "human_escalation_rate": 0.083333,
+                "defective_accepted": 12,
+                "normal_accepted": 10,
+                "false_passes": 0,
+                "false_alarms": 0,
+                "total_errors": 0,
+                "false_pass_rate": 0.0,
+                "defect_escape_rate_of_all_defects": 0.0,
+                "false_alarm_rate": 0.0,
+                "selective_risk": 0.0,
+                "false_pass_ci": [
+                  0.0,
+                  0.242494
+                ],
+                "false_pass_exact_upper_bound": 0.220922,
+                "false_alarm_ci": [
+                  0.0,
+                  0.277533
+                ],
+                "false_alarm_exact_upper_bound": 0.258866,
+                "selective_risk_ci": [
+                  0.0,
+                  0.148655
+                ],
+                "selective_risk_exact_upper_bound": 0.127305
+              },
+              "sha256": "9d2c38510af7ab33245e214d329c4d43f6bcdbbb1c22486ceed3cc937a472205"
+            },
+            "training_summary": {
+              "best_epoch": 2,
+              "total_epochs_run": 2,
+              "early_stopped": false,
+              "best_selection_metric": 1.808284,
+              "best_checkpoint_sha256": "2994e9d87b05cfbdb7ba5b29e15849a25b8d3062094017ba4664afd6e42a8825",
+              "total_duration_s": 80.44,
+              "peak_gpu_memory_mb": null,
+              "diagnostics": {
+                "epochs_analyzed": 2,
+                "train_loss_start": 1.88179,
+                "train_loss_end": 1.83991,
+                "train_loss_min": 1.83991,
+                "val_loss_best": 1.80828,
+                "best_val_epoch": 2,
+                "train_loss_relative_change": -0.0223,
+                "unstable_loss": false,
+                "gradient_explosion": false,
+                "vanishing_gradients": false,
+                "underfitting_flag": false,
+                "overfitting_flag": false,
+                "validation_degradation_flag": false,
+                "synthetic_anomaly_overfitting_flag": false,
+                "tail_loss_stable": false,
+                "converged_evidence": false,
+                "warnings": [
+                  "INSUFFICIENT_EPOCHS: Only 2 epoch(s) executed; cannot establish convergence."
+                ]
+              }
+            }
+          }
+        }
+      },
+      "macro_metrics": {
+        "PatchCore": {
+          "image_auroc": {
+            "mean": 0.8983,
+            "std": 0.0882,
+            "ci_lower": 0.6793,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "pixel_auroc": {
+            "mean": 0.9687,
+            "std": 0.0129,
+            "ci_lower": 0.9368,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "aupro": {
+            "mean": 0.9443,
+            "std": 0.0238,
+            "ci_lower": 0.8852,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "iou": {
+            "mean": 0.1952,
+            "std": 0.0323,
+            "ci_lower": 0.1148,
+            "ci_upper": 0.2755,
+            "sample_count": 3
+          },
+          "dice": {
+            "mean": 0.3258,
+            "std": 0.0458,
+            "ci_lower": 0.212,
+            "ci_upper": 0.4395,
+            "sample_count": 3
+          },
+          "false_alarm_rate": {
+            "mean": 0.2833,
+            "std": 0.3329,
+            "ci_lower": 0.0,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          }
+        },
+        "PaDiM": {
+          "image_auroc": {
+            "mean": 0.6592,
+            "std": 0.0209,
+            "ci_lower": 0.6072,
+            "ci_upper": 0.7112,
+            "sample_count": 3
+          },
+          "pixel_auroc": {
+            "mean": 0.9253,
+            "std": 0.0357,
+            "ci_lower": 0.8367,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "aupro": {
+            "mean": 0.7325,
+            "std": 0.1371,
+            "ci_lower": 0.3919,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "iou": {
+            "mean": 0.0265,
+            "std": 0.0152,
+            "ci_lower": 0.0,
+            "ci_upper": 0.0642,
+            "sample_count": 3
+          },
+          "dice": {
+            "mean": 0.0514,
+            "std": 0.0289,
+            "ci_lower": 0.0,
+            "ci_upper": 0.1231,
+            "sample_count": 3
+          },
+          "false_alarm_rate": {
+            "mean": 0.6833,
+            "std": 0.1607,
+            "ci_lower": 0.2841,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          }
+        },
+        "VISTA-VLM V7.3 (pretrained)": {
+          "image_auroc": {
+            "mean": 0.8933,
+            "std": 0.1144,
+            "ci_lower": 0.6091,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "pixel_auroc": {
+            "mean": 0.9803,
+            "std": 0.0102,
+            "ci_lower": 0.955,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "aupro": {
+            "mean": 0.943,
+            "std": 0.0285,
+            "ci_lower": 0.8721,
+            "ci_upper": 1.0,
+            "sample_count": 3
+          },
+          "iou": {
+            "mean": 0.1963,
+            "std": 0.0641,
+            "ci_lower": 0.0371,
+            "ci_upper": 0.3556,
+            "sample_count": 3
+          },
+          "dice": {
+            "mean": 0.3249,
+            "std": 0.0925,
+            "ci_lower": 0.0951,
+            "ci_upper": 0.5548,
+            "sample_count": 3
+          },
+          "false_alarm_rate": {
+            "mean": 0.1833,
+            "std": 0.2363,
+            "ci_lower": 0.0,
+            "ci_upper": 0.7703,
+            "sample_count": 3
+          }
+        }
+      }
+    }
+  },
+  "bootstrap_cis": {
+    "VISTA-VLM V7.3 (pretrained)": {
+      "auroc": {
+        "mean": 0.6629,
+        "std": 0.0499,
+        "ci_lower": 0.5628,
+        "ci_upper": 0.7583
+      },
+      "ap": {
+        "mean": 0.6896,
+        "std": 0.0602,
+        "ci_lower": 0.5737,
+        "ci_upper": 0.8039
+      },
+      "n_bootstraps": 1000,
+      "sample_size": 120
+    }
+  },
+  "selective_policies_summary": {
+    "visa/candle": {
+      "empirical_policy_status": "NO_VALID_OPERATING_POINT",
+      "strict_upper_bound_status": "NO_VALID_OPERATING_POINT",
+      "selected_delta": null,
+      "test_coverage": 0.0,
+      "test_false_passes": 0,
+      "test_defective_accepted": 0,
+      "test_false_pass_rate": null,
+      "test_exact_upper_bound_95": 1.0,
+      "guarantee_status": "NO_VALID_OPERATING_POINT_ALL_ROUTED_TO_HUMAN_REVIEW"
+    },
+    "visa/capsules": {
+      "empirical_policy_status": "NO_VALID_OPERATING_POINT",
+      "strict_upper_bound_status": "NO_VALID_OPERATING_POINT",
+      "selected_delta": null,
+      "test_coverage": 0.0,
+      "test_false_passes": 0,
+      "test_defective_accepted": 0,
+      "test_false_pass_rate": null,
+      "test_exact_upper_bound_95": 1.0,
+      "guarantee_status": "NO_VALID_OPERATING_POINT_ALL_ROUTED_TO_HUMAN_REVIEW"
+    },
+    "visa/pcb1": {
+      "empirical_policy_status": "VALID_EMPIRICAL_UNBOUNDED",
+      "strict_upper_bound_status": "NO_VALID_OPERATING_POINT",
+      "selected_delta": 0.0,
+      "test_coverage": 1.0,
+      "test_false_passes": 0,
+      "test_defective_accepted": 20,
+      "test_false_pass_rate": 0.0,
+      "test_exact_upper_bound_95": 0.1391,
+      "guarantee_status": "SAMPLE_SIZE_LIMITED_ESTIMATE"
+    }
+  }
+}

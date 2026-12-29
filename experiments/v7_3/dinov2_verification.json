@@ -1,0 +1,90 @@
+{
+  "provenance": {
+    "architecture": "dinov2_vits14",
+    "upstream_class": "transformers.Dinov2Model",
+    "model_id": "facebook/dinov2-small",
+    "revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "checkpoint_sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+    "sha256_verified": true,
+    "weights_status": "pretrained_verified",
+    "source_mode": "huggingface_cache_offline",
+    "embed_dim": 384,
+    "depth": 12,
+    "num_heads": 6,
+    "patch_size": 14,
+    "out_indices": [
+      4,
+      8,
+      12
+    ],
+    "attn_implementation": "sdpa",
+    "loading_info": {
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "mismatched_keys": [],
+      "error_msgs": []
+    }
+  },
+  "parity_vs_eager_reference": {
+    "block_4": {
+      "patch_shape": [
+        1,
+        384,
+        37,
+        37
+      ],
+      "cls_shape": [
+        1,
+        384
+      ],
+      "patch_max_abs": 1.0505318641662598e-06,
+      "patch_max_rel": 0.10664582997560501,
+      "patch_cos": 1.0000112056732178,
+      "cls_max_abs": 3.5762786865234375e-07,
+      "cls_cos": 1.0
+    },
+    "block_8": {
+      "patch_shape": [
+        1,
+        384,
+        37,
+        37
+      ],
+      "cls_shape": [
+        1,
+        384
+      ],
+      "patch_max_abs": 7.3909759521484375e-06,
+      "patch_max_rel": 0.31658875942230225,
+      "patch_cos": 1.000007152557373,
+      "cls_max_abs": 3.129243850708008e-07,
+      "cls_cos": 1.000000238418579
+    },
+    "block_12": {
+      "patch_shape": [
+        1,
+        384,
+        37,
+        37
+      ],
+      "cls_shape": [
+        1,
+        384
+      ],
+      "patch_max_abs": 1.8596649169921875e-05,
+      "patch_max_rel": 0.24274928867816925,
+      "patch_cos": 1.00001060962677,
+      "cls_max_abs": 2.86102294921875e-06,
+      "cls_cos": 0.9999998807907104
+    },
+    "global_cls": {
+      "shape": [
+        1,
+        384
+      ],
+      "max_abs": 7.092952728271484e-06,
+      "cos": 1.0
+    }
+  },
+  "params_total": 22056576
+}

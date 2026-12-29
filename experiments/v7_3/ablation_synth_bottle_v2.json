@@ -1,0 +1,708 @@
+{
+  "metadata": {
+    "experiment_id": "v7_3_ablation_20261229T132030Z_s42_598b86a2",
+    "vista_version": "7.3.0",
+    "evaluation_code_commit": "4db70aff0595aea7d72bab8cef3a6d1165f67e08",
+    "model_source_commit": "4db70aff0595aea7d72bab8cef3a6d1165f67e08",
+    "model_checkpoint_sha256": "none",
+    "backbone_model_id": "facebook/dinov2-small",
+    "backbone_revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "backbone_checkpoint_sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+    "backbone_weights_status": "pretrained_verified",
+    "dataset_provenance": "procedural_synthetic_benchmark_fixture",
+    "dataset_manifest_sha256": "missing",
+    "config_path": null,
+    "config_sha256": "missing",
+    "calibration_sha256": "none",
+    "seed": 42,
+    "epochs_budget": 0,
+    "epochs_completed": 0,
+    "device": "cpu",
+    "hardware_summary": "CPU feature-cached ablation",
+    "python_version": "3.14.3",
+    "torch_version": "2.15.0+cpu",
+    "timestamp": "2026-12-29T13:20:30Z",
+    "git_dirty": true,
+    "is_provisional": true,
+    "reproduce_command": "python scripts/run_v7_3_ablations.py --dataset mvtec --category bottle --max-train 20 --max-tune 16 --max-test 40 --output experiments/v7_3/ablation_synth_bottle_v2.json",
+    "is_real": false,
+    "dataset": "mvtec",
+    "category": "bottle",
+    "sample_counts": {
+      "train": 20,
+      "val_tuning": 7,
+      "test": 28
+    },
+    "duration_s": 116.17
+  },
+  "ablations": {
+    "v72_linear_clamp_b4_8": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "calibration_mode": "linear_clamp"
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9959,
+      "aupro": 0.9828,
+      "iou": 0.0,
+      "dice": 0.0,
+      "pixel_threshold_val_tuning": 1.0,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 0,
+          "recall": 0.0,
+          "mean_overlap": 0.0
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 0,
+          "recall": 0.0,
+          "mean_overlap": 0.0
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 0,
+          "recall": 0.0,
+          "mean_overlap": 0.0
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "v73_exp_monot_b4_8": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "calibration_mode": "exp_monotonic"
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9963,
+      "aupro": 0.9908,
+      "iou": 0.2846,
+      "dice": 0.4431,
+      "pixel_threshold_val_tuning": 0.7314,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 388,
+          "recall": 0.9002,
+          "mean_overlap": 0.8802
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9345
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.6088
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "blocks_12_only_exp": {
+      "config": {
+        "blocks": [
+          12
+        ]
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9962,
+      "aupro": 0.9854,
+      "iou": 0.233,
+      "dice": 0.378,
+      "pixel_threshold_val_tuning": 0.9461,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 277,
+          "recall": 0.6427,
+          "mean_overlap": 0.6098
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.7614
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 1,
+          "recall": 0.3333,
+          "mean_overlap": 0.2801
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "blocks_8_12_exp": {
+      "config": {
+        "blocks": [
+          8,
+          12
+        ]
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9963,
+      "aupro": 0.9856,
+      "iou": 0.2584,
+      "dice": 0.4107,
+      "pixel_threshold_val_tuning": 0.931,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 313,
+          "recall": 0.7262,
+          "mean_overlap": 0.7106
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.8493
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 2,
+          "recall": 0.6667,
+          "mean_overlap": 0.3782
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "blocks_4_8_12_raw": {
+      "config": {
+        "blocks": [
+          4,
+          8,
+          12
+        ],
+        "l2_norm": false
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9962,
+      "aupro": 0.9855,
+      "iou": 0.2081,
+      "dice": 0.3445,
+      "pixel_threshold_val_tuning": 0.9456,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 237,
+          "recall": 0.5499,
+          "mean_overlap": 0.5057
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 6,
+          "recall": 0.8571,
+          "mean_overlap": 0.6831
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 1,
+          "recall": 0.3333,
+          "mean_overlap": 0.2303
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "blocks_4_8_12_l2norm": {
+      "config": {
+        "blocks": [
+          4,
+          8,
+          12
+        ],
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9968,
+      "aupro": 0.9927,
+      "iou": 0.2969,
+      "dice": 0.4578,
+      "pixel_threshold_val_tuning": 0.74,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 357,
+          "recall": 0.8283,
+          "mean_overlap": 0.8088
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.8796
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.5299
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "blocks_4_8_l2norm": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9972,
+      "aupro": 0.9937,
+      "iou": 0.3559,
+      "dice": 0.525,
+      "pixel_threshold_val_tuning": 0.7102,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 381,
+          "recall": 0.884,
+          "mean_overlap": 0.8602
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9068
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.7197
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "coreset_250_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "max_patches": 250,
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9972,
+      "aupro": 0.9936,
+      "iou": 0.3621,
+      "dice": 0.5317,
+      "pixel_threshold_val_tuning": 0.5897,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 387,
+          "recall": 0.8979,
+          "mean_overlap": 0.8752
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9476
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.7896
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "coreset_500_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "max_patches": 500,
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9973,
+      "aupro": 0.9937,
+      "iou": 0.3666,
+      "dice": 0.5365,
+      "pixel_threshold_val_tuning": 0.6666,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 385,
+          "recall": 0.8933,
+          "mean_overlap": 0.8645
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9154
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.7707
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "coreset_1500_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "max_patches": 1500,
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9972,
+      "aupro": 0.9936,
+      "iou": 0.3582,
+      "dice": 0.5275,
+      "pixel_threshold_val_tuning": 0.7208,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 384,
+          "recall": 0.891,
+          "mean_overlap": 0.864
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9097
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.7495
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "knn_1_1nn_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "k_neighbors": 1,
+        "neighbor_agg": "1nn",
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9972,
+      "aupro": 0.9937,
+      "iou": 0.3582,
+      "dice": 0.5275,
+      "pixel_threshold_val_tuning": 0.5547,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 387,
+          "recall": 0.8979,
+          "mean_overlap": 0.8807
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9164
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.796
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "knn_3_dw_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "k_neighbors": 3,
+        "neighbor_agg": "distance_weighted",
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9972,
+      "aupro": 0.9937,
+      "iou": 0.3541,
+      "dice": 0.523,
+      "pixel_threshold_val_tuning": 0.6542,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 384,
+          "recall": 0.891,
+          "mean_overlap": 0.8634
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9119
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.7169
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "knn_5_mean_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "k_neighbors": 5,
+        "neighbor_agg": "mean",
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9972,
+      "aupro": 0.9937,
+      "iou": 0.3604,
+      "dice": 0.5298,
+      "pixel_threshold_val_tuning": 0.7377,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 381,
+          "recall": 0.884,
+          "mean_overlap": 0.858
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9079
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.7261
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "smooth_sigma_1_0_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "smooth_sigma": 1.0,
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9972,
+      "aupro": 0.9937,
+      "iou": 0.3573,
+      "dice": 0.5265,
+      "pixel_threshold_val_tuning": 0.7101,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 382,
+          "recall": 0.8863,
+          "mean_overlap": 0.8594
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9069
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.72
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "smooth_sigma_2_0_l2": {
+      "config": {
+        "blocks": [
+          4,
+          8
+        ],
+        "smooth_sigma": 2.0,
+        "l2_norm": true
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9973,
+      "aupro": 0.9937,
+      "iou": 0.3603,
+      "dice": 0.5297,
+      "pixel_threshold_val_tuning": 0.7102,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 381,
+          "recall": 0.884,
+          "mean_overlap": 0.8562
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.9067
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.7156
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    },
+    "b4_8_12_l2_s1": {
+      "config": {
+        "blocks": [
+          4,
+          8,
+          12
+        ],
+        "l2_norm": true,
+        "smooth_sigma": 1.0
+      },
+      "image_auroc": 1.0,
+      "pixel_auroc": 0.9968,
+      "aupro": 0.9927,
+      "iou": 0.2968,
+      "dice": 0.4578,
+      "pixel_threshold_val_tuning": 0.7401,
+      "defect_size_stratification": {
+        "tiny (<0.1%)": {
+          "region_count": 431,
+          "detected_count": 356,
+          "recall": 0.826,
+          "mean_overlap": 0.8082
+        },
+        "small (0.1-1%)": {
+          "region_count": 7,
+          "detected_count": 7,
+          "recall": 1.0,
+          "mean_overlap": 0.8784
+        },
+        "medium (1-5%)": {
+          "region_count": 3,
+          "detected_count": 3,
+          "recall": 1.0,
+          "mean_overlap": 0.5247
+        },
+        "large (>5%)": {
+          "region_count": 0,
+          "detected_count": 0,
+          "recall": 1.0,
+          "mean_overlap": 1.0
+        }
+      }
+    }
+  }
+}
