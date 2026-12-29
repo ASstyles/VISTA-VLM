@@ -2,9 +2,9 @@ name: VISTA-VLM CI
 
 on:
   push:
-    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness, v7.3-pretrained-dinov2-realdata-accuracy ]
+    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness, v7.3-pretrained-dinov2-realdata-accuracy, v7.4-complete-system-transformation ]
   pull_request:
-    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness, v7.3-pretrained-dinov2-realdata-accuracy ]
+    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness, v7.3-pretrained-dinov2-realdata-accuracy, v7.4-complete-system-transformation ]
 
 jobs:
   lint:
@@ -40,6 +40,10 @@ jobs:
       run: |
         cd studio
         npm ci
+    - name: Type-check Studio TypeScript
+      run: |
+        cd studio
+        npx tsc --noEmit
     - name: Build Studio React/TypeScript production bundle
       run: |
         cd studio
@@ -154,8 +158,8 @@ jobs:
         context: .
         push: false
         load: true
-        tags: vista-vlm:v7.3.0
+        tags: vista-vlm:v7.4.0
 
     - name: Smoke test container execution
       run: |
-        docker run --rm vista-vlm:v7.3.0 python -c "import vista_vlm; print('Docker smoke test successful:', vista_vlm.__version__)"
+        docker run --rm vista-vlm:v7.4.0 python -c "import vista_vlm; print('Docker smoke test successful:', vista_vlm.__version__)"

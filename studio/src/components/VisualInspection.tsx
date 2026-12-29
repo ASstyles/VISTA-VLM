@@ -169,21 +169,23 @@ export const VisualInspection: React.FC<VisualInspectionProps> = ({
         return (
           <span className="badge-normal px-4 py-1.5 rounded-full text-xs font-bold inline-flex items-center space-x-2 shadow-lg shadow-emerald-950/40">
             <CheckCircle className="w-4 h-4 text-emerald-400" />
-            <span>NORMAL — CONFORMAL CERTIFIED</span>
+            <span>NORMAL — ADVISORY (BELOW THRESHOLD)</span>
           </span>
         );
       case 'ANOMALOUS':
+      case 'ANOMALY_DETECTED':
         return (
           <span className="badge-anomalous px-4 py-1.5 rounded-full text-xs font-bold inline-flex items-center space-x-2 shadow-lg shadow-rose-950/40">
             <AlertOctagon className="w-4 h-4 text-rose-400" />
-            <span>ANOMALOUS — DEFECT CONFIRMED</span>
+            <span>ANOMALY DETECTED — ADVISORY</span>
           </span>
         );
       case 'UNCERTAIN':
+      case 'ESCALATE_TO_HUMAN':
         return (
           <span className="badge-uncertain px-4 py-1.5 rounded-full text-xs font-bold inline-flex items-center space-x-2 shadow-lg shadow-amber-950/40">
             <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <span>UNCERTAIN — HUMAN REVIEW REQUIRED</span>
+            <span>ESCALATE — HUMAN REVIEW REQUIRED</span>
           </span>
         );
       case 'OOD':
@@ -384,6 +386,22 @@ export const VisualInspection: React.FC<VisualInspectionProps> = ({
                 <p className="text-slate-200 leading-relaxed font-medium">
                   {inspection.textual_interpretation}
                 </p>
+              </div>
+
+              {/* Provenance & Advisory Banner */}
+              <div className={`px-3.5 py-2 rounded-xl border text-[11px] font-mono flex flex-wrap items-center justify-between gap-2 ${
+                inspection.data_provenance === 'simulated_offline_demo'
+                  ? 'bg-amber-950/50 border-amber-700/70 text-amber-300'
+                  : 'bg-slate-950/70 border-slate-800 text-slate-400'
+              }`}>
+                <span>
+                  {inspection.data_provenance === 'simulated_offline_demo'
+                    ? 'OFFLINE DEMO SIMULATION (Not live inference)'
+                    : `Live v${inspection.model_version || '7.4.0'} | DINOv2: ${inspection.backbone_weights_status || 'unknown'} | CLIP: ${inspection.clip_verification_status || 'unknown'}`}
+                </span>
+                <span>
+                  Device: {inspection.device || 'cpu'} | {inspection.execution_time_ms ?? 0} ms | Advisory Only
+                </span>
               </div>
 
               {/* Quick Actions to Spatial & Ask VISTA */}
