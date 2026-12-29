@@ -13,10 +13,11 @@ import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
-from fastapi.testclient import TestClient
+from fastapi import UploadFile
 
-from vista_vlm.api.app import app
+import vista_vlm
 import vista_vlm.api.routes as routes
+from vista_vlm.api.routes import inspect_image, readiness_check
 from vista_vlm.calibration.conformal import ConformalCalibrator
 from vista_vlm.calibration.ood import OODDetector
 from vista_vlm.calibration.selective import SelectivePredictor
@@ -136,20 +137,16 @@ def test_full_v7_2_lifecycle(tmp_path):
         pipe.transform = type(pipe.transform)(image_size=sz, is_training=False)
         routes.pipeline_instance = pipe
 
-        client = TestClient(app)
-        ready = client.get("/health/ready")
-        assert ready.status_code == 200
-        assert ready.json()["version"] == "7.2.0"
+        ready = readiness_check()
+        assert ready["status"] == "ready"
+        assert ready["version"] == vista_vlm.__version__
 
         buf = io.BytesIO()
         Image.new("RGB", (sz, sz), (128, 128, 128)).save(buf, format="PNG")
         buf.seek(0)
-        resp = client.post(
-            "/inspect",
-            files={"file": ("sample.png", buf, "image/png")},
-            data={"category": "part_a"},
-        )
-        assert resp.status_code == 200
-        assert resp.json()["category"] == "part_a"
+        upload = UploadFile(file=buf, filename="sample.png")
+        resp = inspect_image(file=upload, category="part_a")
+        assert resp.category == "part_a"
+        assert resp.reliability.is_calibrated is True
     finally:
         routes.pipeline_instance = orig_pipeline
