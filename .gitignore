@@ -33,6 +33,8 @@ data/processed/*
 !data/processed/.gitkeep
 data/real/mvtec_ad/*
 !data/real/mvtec_ad/.gitkeep
+data/real/mvtec/*
+!data/real/mvtec/.gitkeep
 data/real/visa/*
 !data/real/visa/.gitkeep
 data/real/btad/*
@@ -47,8 +49,16 @@ data/synthetic_fixtures/visa/*
 !data/synthetic_fixtures/visa/.gitkeep
 checkpoints/*.pth
 checkpoints/*.pt
+checkpoints/**/*.pth
+checkpoints/**/*.pt
 !checkpoints/.gitkeep
 *.onnx
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.log
 
 # Testing & Cache
 .pytest_cache/

@@ -40,7 +40,7 @@ from vista_vlm.data.mvtec import MVTecDataset
 from vista_vlm.data.visa import VisADataset
 from vista_vlm.data.manifest_manager import resolve_dataset_root
 from vista_vlm.data.synthetic import SyntheticAnomalyGenerator
-from vista_vlm.data.transforms import denormalize_image, VISTATransform
+from vista_vlm.data.transforms import VISTATransform
 from vista_vlm.training.trainer import TrainerConfig, VISTATrainer
 from vista_vlm.evaluation.historical_comparison import build_archived_v7_0_and_v7_1_entries, validate_historical_comparison
 from vista_vlm.models.baselines import PatchCore, PaDiM, WinCLIP, AnomalyCLIP
@@ -183,9 +183,6 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
 
     all_test_y_true: List[int] = []
     all_test_y_scores: List[float] = []
-
-    synthetic_gen = SyntheticAnomalyGenerator(anomaly_prob=0.5, seed=42)
-    transform = VISTATransform(image_size=cfg["model"]["image_size"], is_training=True)
 
     trained_models: Dict[str, VISTAAnomalyModel] = {}
     calibrators: Dict[str, ConformalCalibrator] = {}

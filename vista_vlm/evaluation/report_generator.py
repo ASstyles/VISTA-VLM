@@ -243,7 +243,7 @@ def render_qualification_report_markdown(report: Dict[str, Any]) -> str:
             "## 4. Historical Comparison Summary",
             "",
             f"- Integrity Check Passed: `{hist.get('validation_passed')}`",
-            f"- Details: see [V7_2_HISTORICAL_COMPARISON.md](V7_2_HISTORICAL_COMPARISON.md).",
+            "- Details: see [V7_2_HISTORICAL_COMPARISON.md](V7_2_HISTORICAL_COMPARISON.md).",
         ])
 
     return "\n".join(lines) + "\n"

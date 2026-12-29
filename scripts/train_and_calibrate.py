@@ -15,7 +15,6 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import argparse
-import time
 import json
 import torch
 import numpy as np
