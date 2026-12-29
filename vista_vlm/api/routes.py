@@ -57,11 +57,15 @@ def health_check():
     model_st = getattr(pipeline.model, "state", "READY")
     if hasattr(model_st, "value"):
         model_st = model_st.value
+    bb_prov = pipeline.model.get_backbone_provenance() if hasattr(pipeline.model, "get_backbone_provenance") else {}
+    verifier = getattr(pipeline, "verifier", None)
     return HealthResponse(
         status="healthy",
         system_version=vista_vlm.__version__,
         device=str(pipeline.device),
         backbone=pipeline.config.model.backbone,
+        backbone_weights_status=str(bb_prov.get("weights_status", "unknown")),
+        clip_verification_status=str(getattr(verifier, "weights_status", "unknown")) if verifier is not None else "unavailable",
         models_loaded=True,
         model_state=str(model_st),
         calibrated_categories=calibrated_cats if calibrated_cats else ["bottle (default)"]
@@ -125,19 +129,33 @@ def readiness_check():
 def get_model_info():
     pipeline = get_pipeline()
     footprint = get_model_footprint(pipeline.model)
+    bb_prov = pipeline.model.get_backbone_provenance() if hasattr(pipeline.model, "get_backbone_provenance") else {}
+    verifier = getattr(pipeline, "verifier", None)
+    lv_prov = verifier.get_provenance() if (verifier is not None and hasattr(verifier, "get_provenance")) else {}
     return ModelInfoResponse(
         version=vista_vlm.__version__,
         architecture=f"VISTA-VLM v{vista_vlm.__version__} (Vision Intelligence through Spatial and Textual Alignment)",
         backbone=pipeline.config.model.backbone,
+        backbone_weights_status=str(bb_prov.get("weights_status", "unknown")),
+        backbone_model_id=str(bb_prov.get("model_id", "unknown")),
+        backbone_revision=str(bb_prov.get("revision", "unknown")),
         embed_dim=pipeline.config.model.embed_dim,
         patch_size=pipeline.config.data.patch_size,
         grid_size=pipeline.config.data.grid_size,
         parameters_total=footprint["parameters_total"],
         parameters_trainable=footprint["parameters_trainable"],
-        language_verifier="CLIP ViT-B/16 (Cached Multimodal Ranker)",
+        language_verifier=str(lv_prov.get("model_id", "disabled")),
+        language_verifier_status=str(lv_prov.get("weights_status", "unknown")),
         calibration_method=pipeline.config.calibration.method,
-        supported_categories=["bottle", "cable", "leather", "capsule", "tile", "candle", "pcb1"]
+        supported_categories=["candle", "capsules", "cashew", "chewinggum", "fryum", "macaroni1", "macaroni2", "pcb1", "pcb2", "pcb3", "pcb4", "pipe_fryum", "bottle", "cable", "leather", "capsule", "tile"]
     )
+
+
+@router.get("/datasets/status")
+def get_datasets_status():
+    """Returns real-time Gate B industrial dataset presence and license provenance audit."""
+    from scripts.acquire_datasets import audit_all_datasets
+    return JSONResponse(content=audit_all_datasets())
 
 
 def validate_image_format(contents: bytes) -> bool:

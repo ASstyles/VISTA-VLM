@@ -30,6 +30,8 @@ class RegionFinding(BaseModel):
     top_similarity_score: float
     confidence_margin: float
     is_ambiguous: bool
+    metric_type: str = "cosine_similarity_not_probability"
+    verification_weights_status: str = "unknown"
     candidate_rankings: List[CandidateRanking] = Field(default_factory=list)
 
 class ReliabilityIndicators(BaseModel):
@@ -62,6 +64,12 @@ class InspectionResponse(BaseModel):
     heatmap_base64: Optional[str] = None
     mask_base64: Optional[str] = None
     execution_time_ms: float
+    model_version: str = "7.4.0"
+    backbone_weights_status: str = "unknown"
+    clip_verification_status: str = "unknown"
+    device: str = "cpu"
+    data_provenance: str = "inference_upload"
+    safety_scope: str = "advisory_only_not_sil_or_pl_certified"
 
 class BatchInspectionRequest(BaseModel):
     category: str
@@ -74,25 +82,33 @@ class BatchInspectionResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
-    system_version: str = "7.0.0"
+    system_version: str = "7.4.0"
     device: str
     backbone: str
+    backbone_weights_status: str = "unknown"
+    clip_verification_status: str = "unknown"
     models_loaded: bool
     model_state: str = "READY"
     calibrated_categories: List[str]
+    safety_scope: str = "advisory_only_not_sil_or_pl_certified"
 
 class ModelInfoResponse(BaseModel):
-    version: str = "7.0.0"
+    version: str = "7.4.0"
     architecture: str
     backbone: str
+    backbone_weights_status: str = "unknown"
+    backbone_model_id: str = "unknown"
+    backbone_revision: str = "unknown"
     embed_dim: int
     patch_size: int
     grid_size: int
     parameters_total: int
     parameters_trainable: int
     language_verifier: str
+    language_verifier_status: str = "unknown"
     calibration_method: str
     supported_categories: List[str]
+    safety_scope: str = "advisory_only_not_sil_or_pl_certified"
 
 class FeedbackRequest(BaseModel):
     inspection_id: str

@@ -57,12 +57,12 @@ export const App: React.FC = () => {
                        file.name.toLowerCase().includes('cut') || 
                        file.name.toLowerCase().includes('defect');
 
-      const simStatus: InspectionStatus = isDefect ? 'ANOMALOUS' : 'NORMAL';
+      const simStatus: InspectionStatus = isDefect ? 'ANOMALY_DETECTED' : 'NORMAL';
       const simScore = isDefect ? 0.6842 : 0.2140;
       const threshold = 0.4954;
 
       const simResponse: InspectionResponse = {
-        inspection_id: `insp_${Math.random().toString(36).substring(2, 10)}`,
+        inspection_id: `sim_demo_${Math.random().toString(36).substring(2, 10)}`,
         timestamp: new Date().toISOString(),
         category: category,
         status: simStatus,
@@ -71,7 +71,7 @@ export const App: React.FC = () => {
         threshold: threshold,
         num_defects_found: isDefect ? 1 : 0,
         bounding_boxes: isDefect ? [
-          { x1: 210, y1: 180, x2: 340, y2: 310, confidence: 0.88, label: 'broken_large' }
+          { x1: 210, y1: 180, x2: 340, y2: 310, area: 16900, spatial_score: 0.842, confidence: 0.88, label: 'broken_large' }
         ] : [],
         region_findings: isDefect ? [
           {
@@ -82,6 +82,8 @@ export const App: React.FC = () => {
             top_similarity_score: 0.784,
             confidence_margin: 0.142,
             is_ambiguous: false,
+            metric_type: 'cosine_similarity_not_probability',
+            verification_weights_status: 'simulated_offline_demo',
             candidate_rankings: [
               { label: 'broken_large', score: 0.784, prompt: 'a photo of a broken bottle with crack' },
               { label: 'contamination', score: 0.642, prompt: 'a photo of a contaminated bottle' },
@@ -90,19 +92,29 @@ export const App: React.FC = () => {
           }
         ] : [],
         textual_interpretation: isDefect
-          ? `Localized structural anomaly at mouth/body with high confidence (margin 0.142). Aligns with severe fracture.`
-          : `Surface geometry nominal. All patch tokens conform to learned ${category} distribution (conformal p-value 0.842).`,
+          ? `[OFFLINE DEMO SIMULATION — BACKEND UNREACHABLE] Deterministic UI preview based on filename only. NOT a live model prediction.`
+          : `[OFFLINE DEMO SIMULATION — BACKEND UNREACHABLE] Deterministic UI preview based on filename only. NOT a live model prediction.`,
         reliability: {
+          is_calibrated: false,
           calibrated_threshold: threshold,
-          conformal_p_value: isDefect ? 0.0210 : 0.8420,
+          conformal_p_value: null,
           target_false_alarm_rate: 0.05,
           is_ood: false,
-          ood_distance: 0.241,
-          ood_threshold: 0.850,
+          ood_distance: 0.0,
+          ood_threshold: 0.0,
           in_uncertainty_band: false,
-          human_review_recommended: false,
-          review_reason: isDefect ? 'Defect score significantly exceeds conformal threshold.' : 'Normal prediction conformed to reference distribution.'
-        }
+          operational_state: 'MODEL_UNAVAILABLE',
+          disposition: 'HUMAN_REVIEW',
+          human_review_recommended: true,
+          review_reason: 'Backend API unreachable. Simulated preview only — never use for inspection decisions.'
+        },
+        execution_time_ms: 0,
+        model_version: '7.4.0-offline-demo',
+        backbone_weights_status: 'unavailable',
+        clip_verification_status: 'unavailable',
+        device: 'none',
+        data_provenance: 'simulated_offline_demo',
+        safety_scope: 'advisory_only_not_sil_or_pl_certified'
       };
 
       setInspection(simResponse);

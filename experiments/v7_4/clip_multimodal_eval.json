@@ -1,0 +1,235 @@
+{
+  "timestamp": "2026-12-29T15:02:36Z",
+  "device": "cpu",
+  "hardware": {
+    "device": "cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 12,
+    "torch_num_threads": 8,
+    "python_version": "3.14.3",
+    "torch_version": "2.15.0+cpu",
+    "cuda_available": false,
+    "ram_total_gb": 15.65,
+    "ram_available_gb": 3.91,
+    "process_rss_mb": 989.75,
+    "physical_gpu_detected_without_cuda_torch": {
+      "present": true,
+      "name": "NVIDIA GeForce RTX 2050",
+      "vram_total_mb": 4096,
+      "driver_version": "610.91"
+    }
+  },
+  "clip_provenance": {
+    "model_id": "openai/clip-vit-base-patch16",
+    "upstream_class": "transformers.CLIPModel",
+    "tokenizer_class": "CLIPTokenizer",
+    "revision": "57c216476eefef5ab752ec549e440a49ae4ae5f3",
+    "checkpoint_sha256": "ec89c7b09c749a60aae3c9cd910516f24b58214a7df060b48962d14c469cfbf0",
+    "sha256_verified": true,
+    "weights_status": "pretrained_verified",
+    "source_mode": "huggingface_cache_offline",
+    "embed_dim": 512,
+    "loading_info": {
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "mismatched_keys": [],
+      "error_msgs": []
+    }
+  },
+  "metric_disclosure": "All CLIP scores are raw cosine similarities in [-1, 1], NOT calibrated probabilities.",
+  "dataset": "visa_real_official_12_categories",
+  "total_images_evaluated": 360,
+  "macro_zero_shot_defect_auroc_template_a": 0.7078,
+  "macro_zero_shot_defect_auroc_template_b": 0.5167,
+  "zero_shot_12cat_recognition_accuracy": 0.4972,
+  "prompt_sensitivity_mean_abs_delta": 0.012,
+  "mean_indomain_vs_other_cat_margin": 0.0073,
+  "latency_ms": {
+    "mean": 326.35,
+    "p50": 285.08,
+    "p95": 556.41
+  },
+  "unseen_prompt_check": {
+    "image": "visa/candle test[0]",
+    "top_label": "normal_scene",
+    "top_similarity": 0.2154,
+    "margin": 0.0075,
+    "rankings": [
+      {
+        "label": "normal_scene",
+        "cosine_similarity": 0.2154,
+        "prompt": "a clean intact laboratory sample on a plain background"
+      },
+      {
+        "label": "surface_crack",
+        "cosine_similarity": 0.2079,
+        "prompt": "a microscopic fissure running across a ceramic object"
+      },
+      {
+        "label": "unrelated_animal",
+        "cosine_similarity": 0.0874,
+        "prompt": "a golden retriever running in a grassy park"
+      }
+    ]
+  },
+  "per_category": {
+    "candle": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.9733,
+      "zero_shot_defect_auroc_template_b": 0.3556,
+      "category_recognition_acc": 1.0,
+      "mean_normal_margin": -0.0045,
+      "mean_anomaly_margin": 0.0045,
+      "anomaly_top_taxonomy_labels": {
+        "missing_component": 15
+      }
+    },
+    "capsules": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.7556,
+      "zero_shot_defect_auroc_template_b": 0.4711,
+      "category_recognition_acc": 1.0,
+      "mean_normal_margin": -0.0435,
+      "mean_anomaly_margin": -0.0393,
+      "anomaly_top_taxonomy_labels": {
+        "normal_product": 15
+      }
+    },
+    "cashew": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.8844,
+      "zero_shot_defect_auroc_template_b": 0.1022,
+      "category_recognition_acc": 1.0,
+      "mean_normal_margin": 0.0017,
+      "mean_anomaly_margin": 0.0126,
+      "anomaly_top_taxonomy_labels": {
+        "missing_component": 11,
+        "incorrect_assembly": 2,
+        "surface_scratch": 1,
+        "crack": 1
+      }
+    },
+    "chewinggum": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.8311,
+      "zero_shot_defect_auroc_template_b": 0.6444,
+      "category_recognition_acc": 1.0,
+      "mean_normal_margin": -0.0079,
+      "mean_anomaly_margin": 0.006,
+      "anomaly_top_taxonomy_labels": {
+        "missing_component": 14,
+        "discoloration": 1
+      }
+    },
+    "fryum": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.8222,
+      "zero_shot_defect_auroc_template_b": 0.5644,
+      "category_recognition_acc": 0.0,
+      "mean_normal_margin": 0.0218,
+      "mean_anomaly_margin": 0.0279,
+      "anomaly_top_taxonomy_labels": {
+        "incorrect_assembly": 11,
+        "discoloration": 4
+      }
+    },
+    "macaroni1": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.76,
+      "zero_shot_defect_auroc_template_b": 0.7778,
+      "category_recognition_acc": 1.0,
+      "mean_normal_margin": -0.0023,
+      "mean_anomaly_margin": 0.0024,
+      "anomaly_top_taxonomy_labels": {
+        "structural_defect": 10,
+        "discoloration": 3,
+        "deformation": 1,
+        "surface_scratch": 1
+      }
+    },
+    "macaroni2": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.7022,
+      "zero_shot_defect_auroc_template_b": 0.5067,
+      "category_recognition_acc": 0.0,
+      "mean_normal_margin": 0.0033,
+      "mean_anomaly_margin": 0.0079,
+      "anomaly_top_taxonomy_labels": {
+        "deformation": 12,
+        "broken_structure": 3
+      }
+    },
+    "pcb1": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.3022,
+      "zero_shot_defect_auroc_template_b": 0.1333,
+      "category_recognition_acc": 0.0,
+      "mean_normal_margin": 0.0014,
+      "mean_anomaly_margin": -0.0026,
+      "anomaly_top_taxonomy_labels": {
+        "discoloration": 11,
+        "missing_component": 4
+      }
+    },
+    "pcb2": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.5111,
+      "zero_shot_defect_auroc_template_b": 0.64,
+      "category_recognition_acc": 0.0,
+      "mean_normal_margin": -0.0021,
+      "mean_anomaly_margin": -0.0021,
+      "anomaly_top_taxonomy_labels": {
+        "missing_component": 15
+      }
+    },
+    "pcb3": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.5689,
+      "zero_shot_defect_auroc_template_b": 0.6,
+      "category_recognition_acc": 0.0,
+      "mean_normal_margin": -0.0113,
+      "mean_anomaly_margin": -0.0095,
+      "anomaly_top_taxonomy_labels": {
+        "missing_component": 15
+      }
+    },
+    "pcb4": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.76,
+      "zero_shot_defect_auroc_template_b": 0.6756,
+      "category_recognition_acc": 0.9667,
+      "mean_normal_margin": -0.0111,
+      "mean_anomaly_margin": -0.0068,
+      "anomaly_top_taxonomy_labels": {
+        "missing_component": 15
+      }
+    },
+    "pipe_fryum": {
+      "n_normal": 15,
+      "n_anomaly": 15,
+      "zero_shot_defect_auroc_template_a": 0.6222,
+      "zero_shot_defect_auroc_template_b": 0.7289,
+      "category_recognition_acc": 0.0,
+      "mean_normal_margin": -0.0005,
+      "mean_anomaly_margin": 0.0031,
+      "anomaly_top_taxonomy_labels": {
+        "discoloration": 9,
+        "missing_component": 5,
+        "deformation": 1
+      }
+    }
+  },
+  "runtime_seconds": 150.37
+}

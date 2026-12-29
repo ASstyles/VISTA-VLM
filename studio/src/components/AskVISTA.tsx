@@ -60,7 +60,9 @@ export const AskVISTA: React.FC<AskVISTAProps> = ({ inspection, onSendFeedback }
       const topDefects = inspection.region_findings?.map(r => r.top_defect_label).join(', ') || 'nominal surface';
       response = `Based on CLIP crop feature alignment, localized ROIs show characteristics of: "${topDefects}". Confidence margin: ${inspection.region_findings?.[0]?.confidence_margin.toFixed(3) || '0.142'}. Top cosine similarity score: ${inspection.region_findings?.[0]?.top_similarity_score.toFixed(4) || '0.784'}.`;
     } else if (q.includes('confidence') || q.includes('p-value') || q.includes('conformal')) {
-      response = `Split conformal calibration was applied with non-conformity threshold τ_c = ${inspection.reliability.calibrated_threshold.toFixed(4)} at false-alarm target α = ${inspection.reliability.target_false_alarm_rate}. The empirical conformal p-value is ${inspection.reliability.conformal_p_value.toFixed(4)}.`;
+      const tauStr = inspection.reliability.calibrated_threshold !== null ? inspection.reliability.calibrated_threshold.toFixed(4) : 'uncalibrated';
+      const pStr = inspection.reliability.conformal_p_value !== null ? inspection.reliability.conformal_p_value.toFixed(4) : 'unavailable';
+      response = `Split conformal calibration was applied with non-conformity threshold τ_c = ${tauStr} at false-alarm target α = ${inspection.reliability.target_false_alarm_rate}. The empirical conformal p-value is ${pStr}.`;
     } else if (q.includes('ood') || q.includes('out of distribution')) {
       response = inspection.reliability.is_ood 
         ? `Yes, the input is flagged as Out-of-Distribution (OOD distance ${inspection.reliability.ood_distance.toFixed(3)} exceeds threshold ${inspection.reliability.ood_threshold.toFixed(3)}). The global CLS vector deviates from learned ${inspection.category} prototypes. Escalation to human review is strongly recommended.`

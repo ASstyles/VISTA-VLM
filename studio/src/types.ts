@@ -5,8 +5,10 @@ export interface BoundingBox {
   y1: number;
   x2: number;
   y2: number;
-  confidence: number;
-  label: string;
+  area: number;
+  spatial_score: number;
+  confidence?: number;
+  label?: string;
 }
 
 export interface CandidateRanking {
@@ -23,12 +25,15 @@ export interface RegionFinding {
   top_similarity_score: number;
   confidence_margin: number;
   is_ambiguous: boolean;
+  metric_type?: string;
+  verification_weights_status?: string;
   candidate_rankings: CandidateRanking[];
 }
 
 export interface ReliabilityIndicators {
-  calibrated_threshold: number;
-  conformal_p_value: number;
+  is_calibrated?: boolean;
+  calibrated_threshold: number | null;
+  conformal_p_value: number | null;
   target_false_alarm_rate: number;
   is_ood: boolean;
   ood_distance: number;
@@ -56,6 +61,26 @@ export interface InspectionResponse {
   reliability: ReliabilityIndicators;
   heatmap_base64?: string | null;
   mask_base64?: string | null;
+  execution_time_ms?: number;
+  model_version?: string;
+  backbone_weights_status?: string;
+  clip_verification_status?: string;
+  device?: string;
+  data_provenance?: string;
+  safety_scope?: string;
+}
+
+export interface HealthResponse {
+  status: string;
+  system_version: string;
+  device: string;
+  backbone: string;
+  backbone_weights_status: string;
+  clip_verification_status: string;
+  models_loaded: boolean;
+  model_state: string;
+  calibrated_categories: string[];
+  safety_scope: string;
 }
 
 export interface BaselineMetric {
@@ -83,4 +108,3 @@ export interface FewShotPoint {
   pixel_auroc: number;
   pixel_aupro: number;
 }
-

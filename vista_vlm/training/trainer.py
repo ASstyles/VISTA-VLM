@@ -365,10 +365,12 @@ class VISTATrainer:
         transform: VISTATransform,
         trainable_params: List[torch.nn.Parameter],
     ) -> Dict[str, float]:
-        model.train()
-        # Keep frozen backbone in eval mode to disable any stochastic layers
+        # Keep frozen backbone strictly in eval mode (and avoid triggering HF 5.x kernelize on .train())
         if not any(p.requires_grad for p in model.encoder.parameters()):
+            model.train(True)
             model.encoder.eval()
+        else:
+            model.train(True)
         total_loss = 0.0
         total_seg = 0.0
         total_img = 0.0

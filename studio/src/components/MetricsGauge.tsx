@@ -9,7 +9,10 @@ interface MetricsGaugeProps {
 }
 
 export const MetricsGauge: React.FC<MetricsGaugeProps> = ({ score, status, reliability }) => {
-  const threshold = reliability.calibrated_threshold;
+  const rawThreshold = reliability.calibrated_threshold;
+  const threshold = rawThreshold ?? 0.5;
+  const hasThreshold = rawThreshold !== null;
+  const pValue = reliability.conformal_p_value;
   const delta = 0.04; // selective prediction uncertainty band width
   const lowerBand = Math.max(0, threshold - delta);
   const upperBand = Math.min(1, threshold + delta);
@@ -28,17 +31,19 @@ export const MetricsGauge: React.FC<MetricsGaugeProps> = ({ score, status, relia
           gradientText: 'from-emerald-400 to-teal-300',
           badgeBg: 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60',
           pinBg: 'bg-emerald-400 ring-emerald-400/30',
-          label: 'Conformal Pass (Nominal)'
+          label: 'Nominal Advisory (Below Threshold)'
         };
       case 'ANOMALOUS':
+      case 'ANOMALY_DETECTED':
         return {
           text: 'text-rose-400',
           gradientText: 'from-rose-400 to-red-300',
           badgeBg: 'bg-rose-950/60 text-rose-300 border-rose-700/60',
           pinBg: 'bg-rose-500 ring-rose-500/30',
-          label: 'Conformal Defect Detected'
+          label: 'Anomaly Detected (Advisory)'
         };
       case 'UNCERTAIN':
+      case 'ESCALATE_TO_HUMAN':
         return {
           text: 'text-amber-400',
           gradientText: 'from-amber-400 to-yellow-300',
@@ -100,7 +105,7 @@ export const MetricsGauge: React.FC<MetricsGaugeProps> = ({ score, status, relia
       <div className="space-y-1.5 pt-1">
         <div className="flex justify-between text-[11px] font-mono text-slate-400">
           <span className="text-emerald-400 font-medium">0.0 (Nominal)</span>
-          <span className="text-cyan-400 font-bold">τ_c = {threshold.toFixed(4)}</span>
+          <span className="text-cyan-400 font-bold">τ_c = {hasThreshold ? threshold.toFixed(4) : 'uncal'}</span>
           <span className="text-rose-400 font-medium">1.0 (Anomalous)</span>
         </div>
 
@@ -169,14 +174,14 @@ export const MetricsGauge: React.FC<MetricsGaugeProps> = ({ score, status, relia
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 text-xs">
         <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80 shadow-sm">
           <span className="text-[10px] text-slate-500 block uppercase font-bold tracking-wider">Conformal τ_c</span>
-          <span className="font-mono font-extrabold text-cyan-300 text-sm">{threshold.toFixed(4)}</span>
+          <span className="font-mono font-extrabold text-cyan-300 text-sm">{hasThreshold ? threshold.toFixed(4) : 'n/a'}</span>
           <span className="text-[10px] text-slate-500 block mt-0.5">Quantile (1 - α)</span>
         </div>
 
         <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80 shadow-sm">
           <span className="text-[10px] text-slate-500 block uppercase font-bold tracking-wider">Conformal p-value</span>
-          <span className="font-mono font-extrabold text-white text-sm">{reliability.conformal_p_value.toFixed(4)}</span>
-          <span className="text-[10px] text-slate-500 block mt-0.5">{reliability.conformal_p_value < 0.05 ? 'Significant (< 0.05)' : 'Nominal (> 0.05)'}</span>
+          <span className="font-mono font-extrabold text-white text-sm">{pValue !== null ? pValue.toFixed(4) : 'n/a'}</span>
+          <span className="text-[10px] text-slate-500 block mt-0.5">{pValue === null ? 'Uncalibrated' : pValue < 0.05 ? 'Significant (< 0.05)' : 'Nominal (> 0.05)'}</span>
         </div>
 
         <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80 shadow-sm">
@@ -211,7 +216,7 @@ export const MetricsGauge: React.FC<MetricsGaugeProps> = ({ score, status, relia
           <span className="font-bold block tracking-tight">
             {reliability.human_review_recommended
               ? 'Selective Prediction Advisory: Escalation to Quality Inspector Recommended'
-              : 'Automated Certification: High Confidence Assessment'}
+              : 'Advisory Assessment: Score Outside Uncertainty Band (Not Safety-Certified)'}
           </span>
           <p className="text-slate-300 text-[11px] leading-relaxed">
             {reliability.review_reason}

@@ -457,6 +457,19 @@ class VISTAAnomalyModel(nn.Module):
         )
         return calibrated_map, raw_dist_map, raw_scores
 
+    def train(self, mode: bool = True):
+        """
+        Overrides Module.train() so a frozen foundation backbone stays in eval() mode.
+        Prevents Transformers 5.x from invoking kernelize(Mode.TRAINING) on frozen weights.
+        """
+        self.training = mode
+        for name, module in self.named_children():
+            if name == "encoder" and not any(p.requires_grad for p in module.parameters()):
+                module.train(False)
+            else:
+                module.train(mode)
+        return self
+
     def forward(
         self,
         x: torch.Tensor,
@@ -595,8 +608,12 @@ class VISTAAnomalyModel(nn.Module):
                 aux_losses.append(self.focal_loss(aux_log, aux_target))
             loss_aux = sum(aux_losses) / len(aux_losses)
 
-        # 4. Image-level anomaly classification loss
-        loss_img = self.img_bce_loss(image_score, target_label)
+        # 4. Image-level anomaly classification loss (disable AMP — BCELoss is unsafe to autocast)
+        with torch.amp.autocast(device_type=image_score.device.type, enabled=False):
+            loss_img = self.img_bce_loss(
+                image_score.float().clamp(1e-6, 1.0 - 1e-6),
+                target_label.float(),
+            )
 
         loss_total = loss_seg + lambda_boundary * loss_boundary + lambda_aux * loss_aux + lambda_image * loss_img
 

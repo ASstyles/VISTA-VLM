@@ -72,16 +72,24 @@ class VISTAInspectionPipeline:
         if checkpoint_path and os.path.exists(checkpoint_path):
             self.model.load_checkpoint(checkpoint_path, device=self.device)
 
-        # 2. Initialize Language Verifier
+        # 2. Initialize Language Verifier (V7.4: lazy, authentic pretrained CLIP, independently configurable)
+        lv_cfg = self.config.language_verifier
         self.verifier = LanguageVerifier(
-            embed_dim=self.config.language_verifier.embed_dim,
-            roi_threshold=self.config.language_verifier.roi_threshold,
-            min_box_area=self.config.language_verifier.min_box_area,
-            box_padding=self.config.language_verifier.box_padding,
-            ambiguity_margin=self.config.language_verifier.ambiguity_margin,
-            min_confidence=self.config.language_verifier.min_confidence,
-        ).to(self.device)
-        self.verifier.eval()
+            embed_dim=lv_cfg.embed_dim,
+            roi_threshold=lv_cfg.roi_threshold,
+            min_box_area=lv_cfg.min_box_area,
+            box_padding=lv_cfg.box_padding,
+            ambiguity_margin=lv_cfg.ambiguity_margin,
+            min_confidence=lv_cfg.min_confidence,
+            enabled=lv_cfg.enabled,
+            pretrained=lv_cfg.pretrained,
+            lazy_load=lv_cfg.lazy_load,
+            model_id=lv_cfg.clip_model if "/" in lv_cfg.clip_model else "openai/clip-vit-base-patch16",
+            revision=lv_cfg.clip_revision,
+            local_checkpoint_path=lv_cfg.clip_local_path,
+            offline_only=lv_cfg.offline_only,
+            allow_unavailable=lv_cfg.allow_unavailable,
+        )
 
         # 3. Initialize Calibration & Reliability modules
         self.calibrator = ConformalCalibrator(target_false_alarm_rate=self.config.calibration.target_false_alarm_rate)
@@ -269,6 +277,8 @@ class VISTAInspectionPipeline:
                 top_similarity_score=rf["top_similarity_score"],
                 confidence_margin=rf["confidence_margin"],
                 is_ambiguous=rf["is_ambiguous"],
+                metric_type=rf.get("metric_type", "cosine_similarity_not_probability"),
+                verification_weights_status=rf.get("verification_weights_status", self.verifier.weights_status),
                 candidate_rankings=[
                     CandidateRanking(
                         label=cr["label"],
@@ -296,6 +306,8 @@ class VISTAInspectionPipeline:
             review_reason=escalation_eval["reason"]
         )
 
+        import vista_vlm
+        bb_prov = self.model.get_backbone_provenance() if hasattr(self.model, "get_backbone_provenance") else {}
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         return InspectionResponse(
@@ -313,5 +325,10 @@ class VISTAInspectionPipeline:
             reliability=reliability,
             heatmap_base64=heatmap_b64,
             mask_base64=mask_b64,
-            execution_time_ms=elapsed_ms
+            execution_time_ms=elapsed_ms,
+            model_version=vista_vlm.__version__,
+            backbone_weights_status=str(bb_prov.get("weights_status", "unknown")),
+            clip_verification_status=str(getattr(self.verifier, "weights_status", "unknown")),
+            device=str(self.device),
+            data_provenance="inference_upload",
         )
