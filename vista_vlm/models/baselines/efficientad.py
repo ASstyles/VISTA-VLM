@@ -45,15 +45,19 @@ class FeatureAutoencoder(nn.Module):
 @BASELINE_REGISTRY.register("efficientad")
 class EfficientAD(nn.Module):
     """
-    EfficientAD Baseline (Phase 3).
-    Composed of:
-    - Pretrained frozen Teacher Network
-    - Trained Student Network (mimics teacher on normal patches)
-    - Autoencoder (reconstructs normal teacher features)
+    EfficientAD-Style Baseline (Lightweight Student-Teacher + Autoencoder).
+
+    IMPORTANT SCIENTIFIC DISCLOSURE (V7.4 Audit Remediation):
+    This implementation uses an UNINITIALIZED SmallCNN teacher rather than a
+    pretrained PDN teacher checkpoint. Its `weights_status` is explicitly set
+    to `'uninitialized_random_teacher_not_pretrained'`. It must NOT be reported
+    as a valid pretrained EfficientAD benchmark baseline.
     """
     def __init__(self, image_size: int = 518, feature_dim: int = 64):
         super().__init__()
         self.image_size = image_size
+        self.weights_status = "uninitialized_random_teacher_not_pretrained"
+        self.pretrained = False
         self.teacher = SmallCNN(in_channels=3, out_channels=feature_dim)
         for p in self.teacher.parameters():
             p.requires_grad = False

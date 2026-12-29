@@ -6,7 +6,15 @@ from vista_vlm.models.backbones.dinov2 import (
     dinov2_vits14,
     dinov2_vitb14,
 )
-from vista_vlm.models.backbones.clip_vision import CLIPModel, CLIPVisionTransformer, CLIPTextTransformer
+from vista_vlm.models.backbones.clip_vision import (
+    CLIPModel,
+    CLIPTextTransformer,
+    CLIPVisionTransformer,
+    OFFICIAL_CLIP_SPECS,
+    PretrainedCLIPModel,
+    PretrainedCLIPWeightsError,
+    load_clip_model,
+)
 
 __all__ = [
     "DINOv2Backbone",
@@ -16,6 +24,10 @@ __all__ = [
     "dinov2_vits14",
     "dinov2_vitb14",
     "CLIPModel",
+    "PretrainedCLIPModel",
+    "PretrainedCLIPWeightsError",
+    "OFFICIAL_CLIP_SPECS",
+    "load_clip_model",
     "CLIPVisionTransformer",
     "CLIPTextTransformer",
 ]

@@ -20,6 +20,8 @@ class PatchCore(nn.Module):
         image_size: int = 518,
         k_neighbors: int = 3,
         use_approx_k_center: bool = True,
+        l2_normalize: bool = True,
+        max_coreset_patches: int = 1000,
         **kwargs
     ):
         super().__init__()
@@ -27,6 +29,8 @@ class PatchCore(nn.Module):
         self.coreset_ratio = kwargs.get("coreset_ratio", coreset_sampling_ratio)
         self.k_neighbors = kwargs.get("n_neighbors", k_neighbors)
         self.use_approx_k_center = use_approx_k_center
+        self.l2_normalize = l2_normalize
+        self.max_coreset_patches = max_coreset_patches
         self.encoder = dinov2_vits14(
             img_size=image_size,
             out_indices=[4, 8],
@@ -39,6 +43,13 @@ class PatchCore(nn.Module):
 
         self.memory_bank: Optional[torch.Tensor] = None
 
+    def _extract_patches(self, x: torch.Tensor) -> torch.Tensor:
+        feat_dict = self.encoder(x)
+        pf = feat_dict["patch_features"]
+        if self.l2_normalize:
+            pf = [F.normalize(f, p=2.0, dim=1) for f in pf]
+        return torch.cat(pf, dim=1)
+
     def fit(self, dataloader: torch.utils.data.DataLoader, device: str = "cpu"):
         """Extracts patch features from normal training images and builds coreset memory bank."""
         self.encoder.to(device)
@@ -47,17 +58,14 @@ class PatchCore(nn.Module):
         with torch.no_grad():
             for batch in dataloader:
                 images = batch["image"].to(device)
-                feat_dict = self.encoder(images)
-                # Concatenate blocks 4 and 8: [B, 2*embed_dim, 37, 37]
-                feats = torch.cat(feat_dict["patch_features"], dim=1)
+                feats = self._extract_patches(images)
                 B, C, H, W = feats.shape
-                # Reshape to [B * H * W, C]
                 flat_patches = feats.permute(0, 2, 3, 1).reshape(-1, C)
                 patch_list.append(flat_patches.cpu())
 
         all_patches = torch.cat(patch_list, dim=0) # [N_patches, C]
         total_p = all_patches.shape[0]
-        n_coreset = min(1000, max(10, int(total_p * self.coreset_ratio)))
+        n_coreset = min(self.max_coreset_patches, max(10, int(total_p * self.coreset_ratio)))
 
         # Genuine Greedy k-Center coreset selection
         if n_coreset >= total_p:
@@ -86,8 +94,7 @@ class PatchCore(nn.Module):
         mem = self.memory_bank.to(device)
 
         with torch.no_grad():
-            feat_dict = self.encoder(x)
-            feats = torch.cat(feat_dict["patch_features"], dim=1) # [B, C, 37, 37]
+            feats = self._extract_patches(x) # [B, C, 37, 37]
             B, C, H, W = feats.shape
             patches = feats.permute(0, 2, 3, 1).reshape(B, H * W, C)
 
@@ -95,19 +102,14 @@ class PatchCore(nn.Module):
             dist_maps = []
             for b in range(B):
                 p_b = patches[b] # [H*W, C]
-                # Efficient pairwise distance: ||a - b||^2 = a^2 + b^2 - 2ab
                 dists = torch.cdist(p_b, mem, p=2.0) # [H*W, N_mem]
-                min_dists, _ = torch.topk(dists, k=self.k_neighbors, dim=1, largest=False)
+                min_dists, _ = torch.topk(dists, k=min(self.k_neighbors, mem.shape[0]), dim=1, largest=False)
                 score_per_patch = min_dists[:, 0] # Nearest neighbor distance
                 dist_map = score_per_patch.reshape(1, 1, H, W)
                 dist_maps.append(dist_map)
 
             dist_tensor = torch.cat(dist_maps, dim=0) # [B, 1, H, W]
-            # Interpolate raw distance tensor to input resolution
             anomaly_map = F.interpolate(dist_tensor, size=(self.image_size, self.image_size), mode="bilinear", align_corners=False)
-
-            # Image score: maximum patch distance in un-normalized map (Roth et al., 2022)
-            # Preserves strict cross-image distance ranking without destructive per-image z-score distortion
             image_score = anomaly_map.view(B, -1).max(dim=1)[0]
 
         return {

@@ -278,14 +278,34 @@ class PretrainedDINOv2Backbone(nn.Module):
                 "Missing dependency 'transformers'. Install via `pip install transformers>=4.40.0 safetensors`."
             ) from exc
 
-        model, loading_info = Dinov2Model.from_pretrained(
-            meta["snapshot_dir"],
-            local_files_only=True,
-            trust_remote_code=False,
-            use_safetensors=True,
-            attn_implementation=attn_implementation,
-            output_loading_info=True,
-        )
+        load_kwargs: Dict[str, Any] = {
+            "local_files_only": True,
+            "trust_remote_code": False,
+            "use_safetensors": True,
+            "attn_implementation": attn_implementation,
+            "output_loading_info": True,
+        }
+        try:
+            model, loading_info = Dinov2Model.from_pretrained(
+                meta["snapshot_dir"],
+                **load_kwargs,
+            )
+        except TypeError:
+            model, loading_info = Dinov2Model.from_pretrained(
+                meta["snapshot_dir"],
+                **load_kwargs,
+            )
+        # Prevent Transformers 5.x from attempting network kernel fetches on .train()
+        if hasattr(model, "set_use_kernels"):
+            try:
+                model.set_use_kernels = lambda *a, **kw: None
+            except Exception:
+                pass
+        if hasattr(model, "_kernels_mode"):
+            try:
+                model._kernels_mode = None
+            except Exception:
+                pass
 
         # Fail closed on ANY missing, unexpected, mismatched, or error keys
         missing = sorted(loading_info.get("missing_keys") or [])

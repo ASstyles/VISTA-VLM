@@ -72,13 +72,19 @@ class TrainingConfig(BaseModel):
 
 class LanguageVerifierConfig(BaseModel):
     enabled: bool = True
-    clip_model: str = "ViT-B/16"
+    pretrained: bool = True
+    lazy_load: bool = True
+    offline_only: bool = True
+    allow_unavailable: bool = True
+    clip_model: str = "openai/clip-vit-base-patch16"
+    clip_revision: Optional[str] = "57c216476eefef5ab752ec549e440a49ae4ae5f3"
+    clip_local_path: Optional[str] = None
     embed_dim: int = 512
     roi_threshold: float = 0.5
     min_box_area: int = 100
     box_padding: float = 0.15
-    ambiguity_margin: float = 0.10
-    min_confidence: float = 0.25
+    ambiguity_margin: float = 0.03
+    min_confidence: float = 0.18
 
 class OODConfig(BaseModel):
     enabled: bool = True
