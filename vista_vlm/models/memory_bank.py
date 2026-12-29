@@ -411,7 +411,7 @@ class NominalMemoryBank:
             "created_at": self.created_at,
             "sha256": self.sha256,
             "ref_stats": self.ref_stats,
-            "version": "7.0.0"
+            "version": "7.2.0"
         }
 
     def load_state_dict(self, state: Dict[str, Any], device: str = "cpu"):

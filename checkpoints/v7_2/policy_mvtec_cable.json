@@ -1,0 +1,71 @@
+{
+  "version": "7.2.0",
+  "category": "cable",
+  "provenance": "procedural_synthetic_benchmark_fixture",
+  "calibrated_threshold": 0.635554,
+  "target_risk": 0.01,
+  "max_false_alarm_rate": null,
+  "min_coverage": 0.5,
+  "confidence_level": 0.95,
+  "effective_confidence_level": 0.95,
+  "bonferroni_correction": false,
+  "enforce_upper_bound": false,
+  "min_defective_accepted": 1,
+  "tuning_total_samples": 7,
+  "tuning_total_defective": 4,
+  "tuning_total_normal": 3,
+  "min_zero_failure_defects_for_bound": 299,
+  "num_candidates_evaluated": 200,
+  "num_feasible_candidates": 0,
+  "requires_independent_risk_audit": true,
+  "audit_status": "UNAUDITED",
+  "constraint_failure_counts": {
+    "coverage_below_min": 126,
+    "defective_accepted_below_min": 0,
+    "false_pass_risk_exceeded": 74,
+    "false_alarm_risk_exceeded": 0
+  },
+  "status": "NO_VALID_OPERATING_POINT",
+  "selected_delta": null,
+  "autonomous_qualified": false,
+  "reason": "NO_VALID_OPERATING_POINT: No candidate uncertainty band in [0.0, 0.0820] satisfied target_risk <= 1.00%, min_coverage >= 50.00% (failure counts: {'coverage_below_min': 126, 'defective_accepted_below_min': 0, 'false_pass_risk_exceeded': 74, 'false_alarm_risk_exceeded': 0}). Autonomous operation unqualified; routing to HUMAN_REVIEW.",
+  "selection_metrics": null,
+  "best_observed_candidate": {
+    "delta": 0.082035,
+    "lower_bound": 0.553519,
+    "upper_bound": 0.71759,
+    "total_samples": 7,
+    "total_defective": 4,
+    "total_normal": 3,
+    "accepted_samples": 0,
+    "abstained_samples": 7,
+    "coverage": 0.0,
+    "abstention_rate": 1.0,
+    "human_escalation_rate": 1.0,
+    "defective_accepted": 0,
+    "normal_accepted": 0,
+    "false_passes": 0,
+    "false_alarms": 0,
+    "total_errors": 0,
+    "false_pass_rate": null,
+    "defect_escape_rate_of_all_defects": 0.0,
+    "false_alarm_rate": null,
+    "selective_risk": null,
+    "false_pass_ci": [
+      0.0,
+      1.0
+    ],
+    "false_pass_exact_upper_bound": 1.0,
+    "false_alarm_ci": [
+      0.0,
+      1.0
+    ],
+    "false_alarm_exact_upper_bound": 1.0,
+    "selective_risk_ci": [
+      0.0,
+      1.0
+    ],
+    "selective_risk_exact_upper_bound": 1.0
+  },
+  "sha256": "9c78201dae5d151c0988d5a2b0f0eeec9a6339071a962eb71afa4d2fb50e8a08"
+}

@@ -1,7 +1,7 @@
-# VISTA-VLM V7.1: Vision Intelligence through Spatial and Textual Alignment
+# VISTA-VLM V7.2: Vision Intelligence through Spatial and Textual Alignment
 
 [![CI](https://github.com/ASstyles/VISTA-VLM/actions/workflows/ci.yml/badge.svg)](https://github.com/ASstyles/VISTA-VLM/actions)
-[![Version](https://img.shields.io/badge/version-7.1.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
+[![Version](https://img.shields.io/badge/version-7.2.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.14-blue.svg)](https://www.python.org/)
 [![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0%2B-red.svg)](https://pytorch.org/)
 [![Tests](https://img.shields.io/badge/tests-100%25%20passing-brightgreen.svg)](tests/)
@@ -28,15 +28,21 @@ An end-to-end industrial visual anomaly detection, dense localization, and multi
 
 ## Qualification Gate Status Matrix
 
-In accordance with the V7.1 research qualification program, release gates are reported transparently:
+Release gates below are **auto-generated** directly from `reports/v7_qualification/v7_2_qualification_report.json` via `vista_vlm/evaluation/report_generator.py`. No manually typed benchmark figures or status overrides are permitted.
 
-| Gate | Title | Status | Evidence & Audit Findings |
+<!-- AUTO-GENERATED-GATES:START -->
+| Gate | Acceptance Requirement | Status | Machine-Generated Evidence |
 |---|---|:---:|---|
-| **Gate A** | Software Engineering | `PASS` | 100% passing pytest suite, clean wheel/sdist packaging, ruff linting clean, TypeScript frontend build certified (`npm run build`), Docker multi-stage build verified. |
-| **Gate B** | Research Validity | `BLOCKED` | Genuine external benchmark datasets (MVTec AD full archive, VisA official AWS tar) were not present in `data/real/`. Isolated procedural synthetic fixtures utilized for software qualification. Gate B remains blocked until external datasets are acquired under license via `scripts/acquire_datasets.py`. |
-| **Gate C** | Detection Quality | `PARTIAL` | Evaluated on 4-partition zero-leakage benchmark: Macro Image AUROC: 0.9618, Macro Pixel AUROC: 0.9874, Macro AUPRO: 0.8938, Macro IoU: 0.5783, Macro Dice: 0.7258, FAR: 0.00%. Truthfully reported without artificial inflation. Gate C is conditionally blocked by external dataset acquisition (Gate B). |
-| **Gate D** | Industrial Pilot | `BLOCKED` | Awaiting deployment at partner manufacturing site with physical camera mounting, real PLC handshake, and 30-day shadow mode. Line simulator provided in `scripts/simulate_inspection_line.py`. |
-| **Gate E** | Functional Safety | `RESTRICTED` | Formally designated as non-safety advisory software. No SIL or PL certification claimed. Independent hardware safety controls required. Full FMECA, FTA, and GSN safety package documented in `docs/SAFETY_OPERATIONS.md`. |
+| **Gate A** | Engineering, tests, packaging & CI | `PASS` | Automated pytest suite, packaging, and frontend build checks executed (see CI/test report for exact counts). |
+| **Gate B** | Genuine industrial dataset validation | `BLOCKED` | Genuine external industrial datasets (MVTec AD, VisA, BTAD, MPDD) are not mounted in data/real/. Synthetic fixtures isolated. |
+| **Gate C** | Detection & localization criteria on real data | `BLOCKED_SYNTHETIC_ONLY` | External real datasets unavailable (Gate B BLOCKED). Synthetic-only macro results: Image AUROC=0.9714, Pixel AUROC=0.9840, AUPRO=0.8859, IoU=0.5884, Dice=0.7351, FAR=1.39%. Targets missed even on synthetic: Image AUROC 0.9714 < 0.98; Pixel AUROC 0.9840 < 0.99; AUPRO 0.8859 < 0.92; IoU 0.5884 < 0.68; Dice 0.7351 < 0.80. |
+| **Gate D** | Selective risk policy on independent observations | `BLOCKED` | Exact Clopper-Pearson upper-bound certification requires independent real-data audit with N_def_accepted >= 299 zero failures. Synthetic run any_policy_infeasible=True. |
+| **Gate E** | Inference latency (<100 ms P95 on target HW) | `FAIL` | Warm P95 latency 914.08 ms >= 100.0 ms target on cpu. |
+| **Gate F** | Physical industrial pilot completed | `BLOCKED` | Requires physical manufacturing site deployment, camera/PLC integration, and shadow-mode validation. |
+| **Gate G** | Functional safety boundary documented | `RESTRICTED_ADVISORY_ONLY` | Non-safety-related advisory quality inspection software. No SIL (IEC 61508) or PL (ISO 13849-1) certification claimed. Hardware E-stops must remain independent. |
+
+_Source of truth: `reports/v7_qualification/v7_2_qualification_report.json` | Version `7.2.0` | Commit `d8599f9556` | Provenance `procedural_synthetic_benchmark_fixture` | Timestamp `2026-12-29T11:12:36Z`_
+<!-- AUTO-GENERATED-GATES:END -->
 
 ---
 
@@ -65,7 +71,7 @@ VISTA-VLM separates industrial anomaly detection into 6 independent evaluation t
 ```bash
 git clone https://github.com/ASstyles/VISTA-VLM.git
 cd VISTA-VLM
-git checkout v7-research-validation-hardening
+git checkout v7.2-verified-research-industrial-readiness
 pip install -r requirements.txt
 pip install -e .
 ```
@@ -92,7 +98,7 @@ python scripts/train_and_calibrate.py --category bottle --epochs 5 --batch_size 
 
 ### 6. Execute V7.1 Qualification Benchmark Suite
 ```bash
-python scripts/run_v7_qualification.py --config configs/qualification.yaml
+python scripts/run_v7_2_qualification.py --config configs/qualification_v7_2.yaml
 ```
 
 ### 7. Run Industrial Inspection Line Simulator

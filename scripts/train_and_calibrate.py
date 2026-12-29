@@ -30,89 +30,45 @@ from vista_vlm.calibration.ood import OODDetector
 from vista_vlm.calibration.selective import SelectivePredictor
 from vista_vlm.evaluation.benchmark_runner import evaluate_vista_model
 from vista_vlm.evaluation.visualizer import plot_roc_pr_curves, plot_calibration_reliability_diagram
+from vista_vlm.training.trainer import TrainerConfig, VISTATrainer, save_training_curves
 from vista_vlm.utils.logger import setup_logger
 
 logger = setup_logger("vista_vlm.train")
 
-def train_one_epoch(
-    model: VISTAAnomalyModel,
-    dataloader: DataLoader,
-    optimizer: torch.optim.Optimizer,
-    synthetic_gen: SyntheticAnomalyGenerator,
-    transform: VISTATransform,
-    device: str = "cpu"
-) -> float:
-    model.train()
-    total_loss = 0.0
-    num_batches = 0
-
-    for batch in dataloader:
-        images_norm = batch["image"] # [B, 3, H, W]
-        B, C, H, W = images_norm.shape
-
-        # Generate synthetic anomalies on the fly from normal training images
-        augmented_images = []
-        target_masks = []
-        target_labels = []
-
-        for b in range(B):
-            img_uint8 = denormalize_image(images_norm[b]) # [H, W, 3] uint8
-            # Pick source texture from another image in the batch if available
-            src_uint8 = denormalize_image(images_norm[(b + 1) % B]) if B > 1 else None
-
-            pert_img, gt_mask, is_anom = synthetic_gen(img_uint8, source_image=src_uint8)
-            img_tensor, mask_tensor = transform(pert_img, gt_mask)
-
-            augmented_images.append(img_tensor.unsqueeze(0))
-            target_masks.append(mask_tensor.unsqueeze(0))
-            target_labels.append(1.0 if is_anom else 0.0)
-
-        batch_x = torch.cat(augmented_images, dim=0).to(device)
-        batch_mask = torch.cat(target_masks, dim=0).to(device)
-        batch_label = torch.tensor(target_labels, dtype=torch.float32, device=device)
-
-        # Forward pass with deep supervision
-        pred = model(batch_x, return_aux=True)
-        loss_dict = model.compute_loss(pred, batch_mask, batch_label)
-
-        loss = loss_dict["loss_total"]
-
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-
-        total_loss += loss.item()
-        num_batches += 1
-
-    return total_loss / max(1, num_batches)
-
 
 def main():
-    parser = argparse.ArgumentParser(description="VISTA-VLM Training & Calibration (V6.0)")
+    parser = argparse.ArgumentParser(description="VISTA-VLM Training & Calibration (V7.2)")
     parser.add_argument("--category", default="bottle", help="Dataset category to train")
-    parser.add_argument("--epochs", type=int, default=5, help="Number of training epochs")
+    parser.add_argument("--epochs", type=int, default=10, help="Maximum training epochs")
     parser.add_argument("--batch_size", type=int, default=4, help="Batch size")
     parser.add_argument("--lr", type=float, default=1e-4, help="Learning rate")
+    parser.add_argument("--patience", type=int, default=4, help="Early stopping patience")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--data_root", default="data/synthetic_fixtures/mvtec", help="Root directory for dataset")
     parser.add_argument("--output_dir", default="checkpoints", help="Output directory for checkpoints")
     parser.add_argument("--alpha", "--target_far", dest="target_far", type=float, default=0.05, help="Target false alarm rate alpha (default: 0.05)")
     args = parser.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    logger.info(f"Starting training on device: {device} | Category: {args.category} | Epochs: {args.epochs}")
+    logger.info(f"Starting V7.2 training on device: {device} | Category: {args.category} | Max Epochs: {args.epochs}")
 
     # 1. Datasets & Loaders
     train_ds = MVTecDataset(args.data_root, category=args.category, split="train", image_size=518)
     val_cal_ds = MVTecDataset(args.data_root, category=args.category, split="val_calibration", image_size=518)
+    val_tune_ds = MVTecDataset(args.data_root, category=args.category, split="val_tuning", image_size=518)
     test_ds = MVTecDataset(args.data_root, category=args.category, split="test", image_size=518)
 
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True)
     val_cal_loader = DataLoader(val_cal_ds, batch_size=args.batch_size, shuffle=False)
+    val_tune_loader = DataLoader(val_tune_ds, batch_size=args.batch_size, shuffle=False)
     test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False)
 
-    logger.info(f"Loaded {len(train_ds)} train normal samples, {len(val_cal_ds)} val_calibration normal samples, {len(test_ds)} test samples.")
+    logger.info(
+        f"Loaded {len(train_ds)} train, {len(val_cal_ds)} val_calibration, "
+        f"{len(val_tune_ds)} val_tuning, {len(test_ds)} test samples."
+    )
 
-    # 2. Model & Optimizer
+    # 2. Model
     model = VISTAAnomalyModel(
         backbone_name="dinov2_vits14",
         embed_dim=384,
@@ -121,46 +77,50 @@ def main():
         image_size=518,
         fusion_type="global_local",
         use_film=True,
-        freeze_backbone=True
+        freeze_backbone=True,
+        category=args.category,
     ).to(device)
 
-    # Trainable parameters (fusion, decoder, global_head)
     trainable_params = [p for p in model.parameters() if p.requires_grad]
     logger.info(f"Trainable parameters count: {sum(p.numel() for p in trainable_params):,}")
 
-    optimizer = torch.optim.AdamW(trainable_params, lr=args.lr, weight_decay=1e-4)
-    synthetic_gen = SyntheticAnomalyGenerator(anomaly_prob=0.5, seed=42)
-    transform = VISTATransform(image_size=518, is_training=True)
-
-    # 3. Fit Nominal Memory Bank on Normal Reference Images FIRST (APPROACH A: Memory-First Training)
-    logger.info(f"Fitting nominal reference memory bank for category '{args.category}'...")
-    model.fit_memory_bank(train_loader, device=device, max_patches=1500)
-
-    # 4. Training Loop: Train fusion, decoder, and global head with memory guidance active
-    t_start = time.time()
-    for epoch in range(1, args.epochs + 1):
-        loss_val = train_one_epoch(model, train_loader, optimizer, synthetic_gen, transform, device=device)
-        logger.info(f"Epoch [{epoch}/{args.epochs}] — Train Loss: {loss_val:.4f}")
-
-    training_time = round(time.time() - t_start, 2)
-    logger.info(f"Training completed in {training_time}s.")
-
-    # Save Model Checkpoint (V7.1)
-    os.makedirs(args.output_dir, exist_ok=True)
-    ckpt_path = os.path.join(args.output_dir, f"vista_mvtec_{args.category}.pth")
-    model.save_checkpoint(
-        ckpt_path,
-        optimizer=optimizer,
-        epoch=args.epochs,
-        extra_metadata={
-            "category": args.category,
-            "epochs": args.epochs,
-            "training_time_s": training_time,
-            "train_samples": len(train_ds),
-            "architecture": "v7.1.0-calibrated-multiscale-memory-residual-fusion",
-            "version": "7.1.0"
-        }
+    # 3. Shared multi-epoch training engine (Approach A: Memory-First Training + Early Stopping)
+    trainer_cfg = TrainerConfig(
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        seed=args.seed,
+        early_stopping_patience=args.patience,
+        selection_metric="val_loss",
+        memory_max_patches=1500,
+        image_size=518,
+        device=device,
+        checkpoint_dir=args.output_dir,
+        checkpoint_name=f"vista_mvtec_{args.category}.pth",
     )
+    trainer = VISTATrainer(trainer_cfg)
+    train_res = trainer.fit(
+        model=model,
+        train_loader=train_loader,
+        val_loader=val_tune_loader if len(val_tune_ds) > 0 else None,
+        fit_memory_first=True,
+        category=args.category,
+        extra_metadata={"train_samples": len(train_ds)},
+    )
+    logger.info(
+        f"Training finished in {train_res.total_duration_s}s | "
+        f"Best epoch={train_res.best_epoch}/{train_res.total_epochs_run} | "
+        f"Early stopped={train_res.early_stopped} | ckpt SHA-256={train_res.best_checkpoint_sha256[:12]}..."
+    )
+    os.makedirs("benchmarks/results", exist_ok=True)
+    save_training_curves(
+        train_res.history,
+        os.path.join("benchmarks", "results", f"training_curves_{args.category}.png"),
+        title=f"VISTA-VLM V7.2 Training ({args.category})",
+    )
+
+    synthetic_gen = SyntheticAnomalyGenerator(anomaly_prob=0.5, seed=args.seed)
+    transform = VISTATransform(image_size=518, is_training=False)
 
     # 5. Split Conformal Calibration on Holdout Normal Data
     logger.info("Executing Split Conformal Calibration on independent normal validation samples...")

@@ -51,7 +51,7 @@ def test_api_readiness_unfitted_memory_bank(mock_pipeline_builder):
 
 def test_api_model_info(mock_ready_pipeline):
     res = get_model_info()
-    assert res.version == "7.0.0"
+    assert res.version == vista_vlm.__version__
     assert "VISTA-VLM" in res.architecture
     assert res.backbone == "dinov2_vits14"
     assert res.parameters_trainable > 0

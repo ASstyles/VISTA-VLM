@@ -402,10 +402,17 @@ def resolve_dataset_root(
         if _has_valid_images(env_cand):
             return env_cand, "real_public_dataset", True
 
-    real_path = os.path.join("data", "real", dataset_key)
-    if _has_valid_images(real_path):
-        return real_path, "real_public_dataset", True
+    real_candidates = [os.path.join("data", "real", dataset_key)]
+    if dataset_key == "mvtec":
+        real_candidates.append(os.path.join("data", "real", "mvtec_ad"))
+    elif dataset_key == "mvtec_ad":
+        real_candidates.append(os.path.join("data", "real", "mvtec"))
 
+    for real_path in real_candidates:
+        if _has_valid_images(real_path):
+            return real_path, "real_public_dataset", True
+
+    real_path = real_candidates[0]
     if not allow_synthetic_fallback:
         return real_path, "real_dataset_unavailable", False
 

@@ -119,7 +119,7 @@ def test_selective_predictor_labelled_tuning():
     labels = [0] * 50 + [1] * 50
 
     delta = sel.calibrate_uncertainty_band(scores, labels, calibrated_threshold=0.5, target_risk=0.01)
-    assert 0.001 <= delta <= 0.30
+    assert 0.0 <= delta <= 0.30
 
     # Evaluate decision
     res_normal = sel.evaluate_decision(

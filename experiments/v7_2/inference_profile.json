@@ -1,0 +1,151 @@
+{
+  "timestamp": "2026-12-29T10:28:25Z",
+  "hardware": {
+    "device": "cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 12,
+    "torch_num_threads": 8,
+    "python_version": "3.14.3",
+    "torch_version": "2.15.0+cpu",
+    "cuda_available": false
+  },
+  "variants": {
+    "v7_2_sdpa_default_threads": {
+      "threads": 8,
+      "cold_start_ms": 750.97,
+      "p50_ms": 876.03,
+      "p95_ms": 914.08,
+      "p99_ms": 921.45,
+      "mean_ms": 863.21,
+      "throughput_fps": 1.16,
+      "retained": true,
+      "note": "Default V7.2 PyTorch F.scaled_dot_product_attention"
+    },
+    "v7_1_manual_attention": {
+      "threads": 8,
+      "cold_start_ms": 945.87,
+      "p50_ms": 982.75,
+      "p95_ms": 1115.21,
+      "p99_ms": 1142.02,
+      "mean_ms": 974.2,
+      "throughput_fps": 1.03,
+      "parity_vs_v7_2": {
+        "max_image_score_diff": 0.0,
+        "max_anomaly_map_diff": 2.1e-07,
+        "anomaly_map_cosine_similarity": 1.000001
+      },
+      "retained": false,
+      "note": "Original V7.1 manual QK^T attention (baseline)"
+    }
+  },
+  "v7_2_component_profile": {
+    "hardware": {
+      "device": "cpu",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+      "cpu_count": 12,
+      "torch_num_threads": 8,
+      "python_version": "3.14.3",
+      "torch_version": "2.15.0+cpu",
+      "cuda_available": false
+    },
+    "input_resolution": "518x518",
+    "batch_size": 1,
+    "num_warmup": 3,
+    "num_runs": 10,
+    "cold_start_ms": 745.03,
+    "components": {
+      "backbone": {
+        "mean_ms": 634.2,
+        "p50_ms": 598.91,
+        "p95_ms": 783.15,
+        "p99_ms": 800.48,
+        "min_ms": 564.2,
+        "max_ms": 804.81
+      },
+      "memory_search": {
+        "mean_ms": 29.12,
+        "p50_ms": 28.58,
+        "p95_ms": 37.06,
+        "p99_ms": 37.15,
+        "min_ms": 23.14,
+        "max_ms": 37.17
+      },
+      "fusion": {
+        "mean_ms": 16.56,
+        "p50_ms": 16.35,
+        "p95_ms": 21.26,
+        "p99_ms": 22.72,
+        "min_ms": 13.1,
+        "max_ms": 23.08
+      },
+      "decoder": {
+        "mean_ms": 79.46,
+        "p50_ms": 81.92,
+        "p95_ms": 86.41,
+        "p99_ms": 87.11,
+        "min_ms": 70.86,
+        "max_ms": 87.29
+      },
+      "scoring_and_map": {
+        "mean_ms": 6.37,
+        "p50_ms": 6.31,
+        "p95_ms": 8.89,
+        "p99_ms": 9.36,
+        "min_ms": 4.6,
+        "max_ms": 9.48
+      },
+      "end_to_end": {
+        "mean_ms": 796.21,
+        "p50_ms": 786.51,
+        "p95_ms": 880.38,
+        "p99_ms": 904.45,
+        "min_ms": 721.72,
+        "max_ms": 910.46
+      }
+    },
+    "throughput_fps": 1.26
+  },
+  "thread_sweep": {
+    "threads_4": {
+      "cold_start_ms": 989.99,
+      "p50_ms": 987.83,
+      "p95_ms": 1221.91,
+      "p99_ms": 1250.49,
+      "mean_ms": 1024.86,
+      "throughput_fps": 0.98
+    },
+    "threads_6": {
+      "cold_start_ms": 953.15,
+      "p50_ms": 1031.63,
+      "p95_ms": 1134.61,
+      "p99_ms": 1152.24,
+      "mean_ms": 1014.56,
+      "throughput_fps": 0.99
+    },
+    "threads_8": {
+      "cold_start_ms": 870.17,
+      "p50_ms": 932.27,
+      "p95_ms": 979.99,
+      "p99_ms": 984.06,
+      "mean_ms": 920.32,
+      "throughput_fps": 1.09
+    },
+    "threads_12": {
+      "cold_start_ms": 995.65,
+      "p50_ms": 972.71,
+      "p95_ms": 1092.9,
+      "p99_ms": 1109.77,
+      "mean_ms": 972.3,
+      "throughput_fps": 1.03
+    }
+  },
+  "summary": {
+    "baseline_p50_ms": 982.75,
+    "optimized_p50_ms": 876.03,
+    "optimized_p95_ms": 914.08,
+    "speedup_pct": 10.86,
+    "meets_100ms_target": false
+  }
+}

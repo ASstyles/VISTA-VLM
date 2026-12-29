@@ -36,9 +36,8 @@ from vista_vlm.evaluation.benchmark_runner import (
     calibrate_baseline_thresholds,
     tune_vista_pixel_threshold
 )
-from vista_vlm.data.synthetic import SyntheticAnomalyGenerator
-from vista_vlm.data.transforms import VISTATransform
-from scripts.run_v7_qualification import get_v7_loaders, train_one_epoch_synthetic
+from vista_vlm.training.trainer import TrainerConfig, VISTATrainer
+from scripts.run_v7_qualification import get_v7_loaders
 from vista_vlm.utils.logger import setup_logger
 
 logger = setup_logger("vista_vlm.multi_seed")
@@ -61,12 +60,9 @@ def set_seed(seed: int):
         torch.cuda.manual_seed_all(seed)
 
 
-def run_benchmark_for_seed(seed: int, device: str = "cpu") -> Dict[str, Any]:
-    logger.info(f"=== Starting Multi-Seed Benchmark Run for Seed {seed} ===")
+def run_benchmark_for_seed(seed: int, device: str = "cpu", epochs: int = 10) -> Dict[str, Any]:
+    logger.info(f"=== Starting Multi-Seed Benchmark Run for Seed {seed} (epochs={epochs}) ===")
     set_seed(seed)
-
-    synthetic_gen = SyntheticAnomalyGenerator(anomaly_prob=0.5, seed=seed)
-    transform = VISTATransform(image_size=518, is_training=True)
 
     seed_results: Dict[str, Any] = {"categories": {}}
 
@@ -111,14 +107,31 @@ def run_benchmark_for_seed(seed: int, device: str = "cpu") -> Dict[str, Any]:
             category=cname
         ).to(device)
 
-        # Step A: Fit nominal reference memory bank FIRST
-        vista.fit_memory_bank(train_loader, device=device, max_patches=1000, category=cname)
-
-        # Step B: Train decoder and global head with memory guidance active
-        trainable = [p for p in vista.parameters() if p.requires_grad]
-        optimizer = torch.optim.AdamW(trainable, lr=1e-4, weight_decay=1e-4)
-        for ep in range(1):
-            train_one_epoch_synthetic(vista, train_loader, optimizer, synthetic_gen, transform, device=device)
+        # Step A & B: Centralized multi-epoch memory-first training via VISTATrainer
+        trainer_cfg = TrainerConfig(
+            epochs=epochs,
+            batch_size=4,
+            lr=1e-4,
+            weight_decay=1e-4,
+            scheduler="cosine",
+            early_stopping_patience=4,
+            selection_metric="val_loss",
+            seed=seed,
+            memory_max_patches=1000,
+            image_size=518,
+            device=device,
+            checkpoint_dir=os.path.join("checkpoints", "multi_seed", f"seed_{seed}"),
+            checkpoint_name=f"vista_{cname}.pth",
+            compute_aupro_during_val=False,
+        )
+        trainer = VISTATrainer(trainer_cfg)
+        train_res = trainer.fit(
+            model=vista,
+            train_loader=train_loader,
+            val_loader=None,
+            fit_memory_first=True,
+            category=cname,
+        )
 
         # Step C: Split conformal calibration
         vista.eval()
@@ -167,6 +180,12 @@ def run_benchmark_for_seed(seed: int, device: str = "cpu") -> Dict[str, Any]:
         )
         vista_res["selective_prediction"] = fp_analysis
         vista_res["selective_uncertainty_band"] = opt_delta
+        vista_res["training_summary"] = {
+            "best_epoch": train_res.best_epoch,
+            "total_epochs_run": train_res.total_epochs_run,
+            "early_stopped": train_res.early_stopped,
+            "best_checkpoint_sha256": train_res.best_checkpoint_sha256,
+        }
 
         cat_eval["VISTA-VLM V7.1"] = vista_res
         seed_results["categories"][cname] = cat_eval
