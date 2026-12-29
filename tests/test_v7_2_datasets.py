@@ -24,14 +24,16 @@ def _save_mask(path: str, size=(64, 64)):
 def test_acquire_audit_reports_expected_category_counts():
     summary = audit_all_datasets()
     assert summary["datasets"]["mvtec"]["expected_category_count"] == 15
-    assert summary["datasets"]["visa"]["expected_category_count"] == 11
+    assert summary["datasets"]["visa"]["expected_category_count"] == 12
     assert summary["datasets"]["btad"]["expected_category_count"] == 3
     assert summary["datasets"]["mpdd"]["expected_category_count"] == 6
-    # On repo checkout without real external data, Gate B must stay BLOCKED
+    # Gate B is BLOCKED when no real datasets exist, PARTIAL when a subset (e.g. VisA) is mounted,
+    # and PASSED only when all four official datasets are mounted and verified.
     rep = verify_dataset_presence("mvtec")
     assert rep["commercial_use_permitted"] is False
     if not rep["is_complete"]:
-        assert summary["gate_b_status"] == "BLOCKED"
+        expected = "PARTIAL" if summary.get("any_real_dataset_mounted") else "BLOCKED"
+        assert summary["gate_b_status"] == expected
 
 
 def test_mvtec_official_and_multi_partition_protocols(tmp_path):
