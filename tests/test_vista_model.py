@@ -14,7 +14,7 @@ from vista_vlm.models.vista_model import (
 )
 
 def test_dinov2_backbone_shapes():
-    model = dinov2_vits14(out_indices=[4, 8, 12])
+    model = dinov2_vits14(out_indices=[4, 8, 12], pretrained=False)
     x = torch.randn(2, 3, 518, 518)
     feat_dict = model(x)
 
@@ -77,7 +77,8 @@ def test_vista_model_forward_scoring_modes(scoring_mode):
         out_indices=[4, 8, 12],
         proj_dim=256,
         image_size=518,
-        scoring_mode=scoring_mode
+        scoring_mode=scoring_mode,
+        pretrained=False,
     )
 
     x = torch.randn(2, 3, 518, 518)
@@ -107,7 +108,7 @@ def test_tversky_loss():
     assert 0.0 <= loss.item() <= 1.0
 
 def test_model_state_lifecycle():
-    model = VISTAAnomalyModel()
+    model = VISTAAnomalyModel(pretrained=False)
     assert model.state == ModelState.READY
     assert model.is_ready is True
 
@@ -164,7 +165,7 @@ def test_compute_image_anomaly_score_modes(mode):
 
 def test_forward_and_compute_image_score_identity():
     """Verify that forward() and compute_image_score() yield identical scores."""
-    model = VISTAAnomalyModel(image_size=126, top_k_ratio=0.05)
+    model = VISTAAnomalyModel(image_size=126, top_k_ratio=0.05, pretrained=False)
     model.eval()
     x = torch.randn(2, 3, 126, 126)
 
@@ -189,7 +190,8 @@ def test_checkpoint_roundtrip_preserves_scoring_behavior():
         memory_weight=0.45,
         spatial_weight=0.25,
         global_head_weight=0.30,
-        scoring_mode="hybrid"
+        scoring_mode="hybrid",
+        pretrained=False,
     )
     model.eval()
 
@@ -208,7 +210,7 @@ def test_checkpoint_roundtrip_preserves_scoring_behavior():
         model.save_checkpoint(ckpt_path)
 
         # Reload into fresh model instance
-        reloaded_model = VISTAAnomalyModel(image_size=126)
+        reloaded_model = VISTAAnomalyModel(image_size=126, pretrained=False)
         reloaded_model.load_checkpoint(ckpt_path)
         reloaded_model.eval()
 

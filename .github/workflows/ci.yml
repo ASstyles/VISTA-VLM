@@ -2,9 +2,9 @@ name: VISTA-VLM CI
 
 on:
   push:
-    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness ]
+    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness, v7.3-pretrained-dinov2-realdata-accuracy ]
   pull_request:
-    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness ]
+    branches: [ main, master, v4-research-production-upgrade, v5-real-world-qualification, v6-research-reliability, v7-research-accuracy-reliability, v7-research-validation-hardening, v7.2-verified-research-industrial-readiness, v7.3-pretrained-dinov2-realdata-accuracy ]
 
 jobs:
   lint:
@@ -106,6 +106,10 @@ jobs:
         print('VisA synthetic fixture manifest certified:', v['total_samples'], 'samples')
         "
 
+    - name: Pre-fetch verified pretrained DINOv2-small checkpoint
+      run: |
+        python -c "from vista_vlm.models.backbones.dinov2 import dinov2_vits14; bb = dinov2_vits14(pretrained=True); print('Verified DINOv2 cached:', bb.model_id, bb.revision, bb.checkpoint_sha256)"
+
     - name: Run pytest test suite with coverage
       run: |
         mkdir -p reports
@@ -150,8 +154,8 @@ jobs:
         context: .
         push: false
         load: true
-        tags: vista-vlm:v7.2.0
+        tags: vista-vlm:v7.3.0
 
     - name: Smoke test container execution
       run: |
-        docker run --rm vista-vlm:v7.2.0 python -c "import vista_vlm; print('Docker smoke test successful:', vista_vlm.__version__)"
+        docker run --rm vista-vlm:v7.3.0 python -c "import vista_vlm; print('Docker smoke test successful:', vista_vlm.__version__)"

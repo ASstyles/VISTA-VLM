@@ -58,6 +58,9 @@ class TrainerConfig:
     epochs: int = 10
     batch_size: int = 4
     lr: float = 1e-4
+    backbone_lr: float = 1e-5
+    unfreeze_last_n_blocks: int = 0
+    grad_accum_steps: int = 1
     weight_decay: float = 1e-4
     optimizer: str = "adamw"  # "adamw", "adam", "sgd"
     scheduler: str = "cosine"  # "cosine", "step", "plateau", "none"
@@ -121,7 +124,7 @@ def _compute_grad_norm(parameters: List[torch.nn.Parameter]) -> float:
 
 
 def _build_optimizer(
-    params: List[torch.nn.Parameter],
+    params: Any,
     cfg: TrainerConfig
 ) -> torch.optim.Optimizer:
     opt_name = cfg.optimizer.lower()
@@ -363,37 +366,46 @@ class VISTATrainer:
         trainable_params: List[torch.nn.Parameter],
     ) -> Dict[str, float]:
         model.train()
+        # Keep frozen backbone in eval mode to disable any stochastic layers
+        if not any(p.requires_grad for p in model.encoder.parameters()):
+            model.encoder.eval()
         total_loss = 0.0
         total_seg = 0.0
         total_img = 0.0
         grad_norms: List[float] = []
         n_batches = 0
+        accum = max(1, int(self.cfg.grad_accum_steps))
+        optimizer.zero_grad(set_to_none=True)
 
-        for batch in train_loader:
+        for step_idx, batch in enumerate(train_loader):
             batch_x, batch_mask, batch_label = self._prepare_synthetic_batch(batch, synthetic_gen, transform)
-            optimizer.zero_grad(set_to_none=True)
+            is_accum_step = ((step_idx + 1) % accum == 0) or ((step_idx + 1) == len(train_loader))
 
             if self.amp_enabled and scaler is not None:
                 with torch.amp.autocast(device_type="cuda"):
                     pred = model(batch_x, return_aux=True)
                     loss_dict = model.compute_loss(pred, batch_mask, batch_label)
                     loss = loss_dict["loss_total"]
-                scaler.scale(loss).backward()
-                scaler.unscale_(optimizer)
-                if self.cfg.max_grad_norm > 0:
-                    torch.nn.utils.clip_grad_norm_(trainable_params, self.cfg.max_grad_norm)
-                grad_norms.append(_compute_grad_norm(trainable_params))
-                scaler.step(optimizer)
-                scaler.update()
+                scaler.scale(loss / accum).backward()
+                if is_accum_step:
+                    scaler.unscale_(optimizer)
+                    if self.cfg.max_grad_norm > 0:
+                        torch.nn.utils.clip_grad_norm_(trainable_params, self.cfg.max_grad_norm)
+                    grad_norms.append(_compute_grad_norm(trainable_params))
+                    scaler.step(optimizer)
+                    scaler.update()
+                    optimizer.zero_grad(set_to_none=True)
             else:
                 pred = model(batch_x, return_aux=True)
                 loss_dict = model.compute_loss(pred, batch_mask, batch_label)
                 loss = loss_dict["loss_total"]
-                loss.backward()
-                if self.cfg.max_grad_norm > 0:
-                    torch.nn.utils.clip_grad_norm_(trainable_params, self.cfg.max_grad_norm)
-                grad_norms.append(_compute_grad_norm(trainable_params))
-                optimizer.step()
+                (loss / accum).backward()
+                if is_accum_step:
+                    if self.cfg.max_grad_norm > 0:
+                        torch.nn.utils.clip_grad_norm_(trainable_params, self.cfg.max_grad_norm)
+                    grad_norms.append(_compute_grad_norm(trainable_params))
+                    optimizer.step()
+                    optimizer.zero_grad(set_to_none=True)
 
             total_loss += float(loss.item())
             total_seg += float(loss_dict["loss_seg"].item())
@@ -542,8 +554,24 @@ class VISTATrainer:
                 category=target_cat
             )
 
-        trainable_params = [p for p in model.parameters() if p.requires_grad]
-        optimizer = _build_optimizer(trainable_params, self.cfg)
+        # Optional controlled partial unfreezing of last N backbone blocks (default: 0 = frozen)
+        if self.cfg.unfreeze_last_n_blocks > 0 and hasattr(model.encoder, "unfreeze_last_n_blocks"):
+            n_unfrozen = model.encoder.unfreeze_last_n_blocks(self.cfg.unfreeze_last_n_blocks)
+            logger.info(
+                f"Unfroze last {self.cfg.unfreeze_last_n_blocks} backbone block(s) "
+                f"({n_unfrozen:,} params) at lr={self.cfg.backbone_lr:.2e}"
+            )
+
+        encoder_param_ids = {id(p) for p in model.encoder.parameters()}
+        backbone_params = [p for p in model.encoder.parameters() if p.requires_grad]
+        head_params = [p for p in model.parameters() if p.requires_grad and id(p) not in encoder_param_ids]
+        trainable_params = backbone_params + head_params
+
+        param_groups: Any = [{"params": head_params, "lr": self.cfg.lr}]
+        if backbone_params:
+            param_groups.append({"params": backbone_params, "lr": self.cfg.backbone_lr})
+
+        optimizer = _build_optimizer(param_groups, self.cfg)
         scheduler = _build_scheduler(optimizer, self.cfg)
         scaler = torch.amp.GradScaler("cuda") if self.amp_enabled else None
 

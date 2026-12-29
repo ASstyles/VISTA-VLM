@@ -61,7 +61,7 @@ def test_full_v7_2_lifecycle(tmp_path):
     test_loader = DataLoader(_SynthLifecycleDataset(6, sz, True, seed=6), batch_size=2)
 
     # 1. Memory-first multi-epoch training + independent model selection
-    model = VISTAAnomalyModel(embed_dim=384, proj_dim=64, image_size=sz, coreset_max_patches=48, category="part_a")
+    model = VISTAAnomalyModel(embed_dim=384, proj_dim=64, image_size=sz, coreset_max_patches=48, category="part_a", pretrained=False)
     cfg = TrainerConfig(
         epochs=2, batch_size=2, lr=1e-3, image_size=sz, memory_max_patches=48,
         device="cpu", checkpoint_dir=str(tmp_path), checkpoint_name="part_a.pth",
@@ -120,13 +120,14 @@ def test_full_v7_2_lifecycle(tmp_path):
     assert "pixel_auroc" in test_res["pixel_level"]
 
     # 6. Checkpoint reload & API inference readiness
-    reloaded_model = VISTAAnomalyModel(embed_dim=384, proj_dim=64, image_size=sz, coreset_max_patches=48, category="part_a")
+    reloaded_model = VISTAAnomalyModel(embed_dim=384, proj_dim=64, image_size=sz, coreset_max_patches=48, category="part_a", pretrained=False)
     reloaded_model.load_checkpoint(train_res.best_checkpoint_path, device="cpu", expected_category="part_a")
     assert reloaded_model.is_memory_guided
 
     orig_pipeline = routes.pipeline_instance
     try:
-        pipe = VISTAInspectionPipeline(device="cpu")
+        from vista_vlm.config.schema import VISTAConfig, ModelConfig
+        pipe = VISTAInspectionPipeline(config=VISTAConfig(model=ModelConfig(pretrained=False)), device="cpu")
         pipe.model = reloaded_model
         pipe.calibrator = ConformalCalibrator()
         pipe.calibrator.load(cal_path)

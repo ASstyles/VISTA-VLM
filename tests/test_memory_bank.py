@@ -112,7 +112,7 @@ def test_memory_bank_state_dict_roundtrip():
     mem1.fit(torch.randn(150, 32), category="leather")
 
     state = mem1.state_dict()
-    assert state["version"] in ("6.0.0", "7.0.0", "7.1.0", "7.2.0")
+    assert state["version"] in ("6.0.0", "7.0.0", "7.1.0", "7.2.0", "7.3.0")
     assert state["sha256"] == mem1.sha256
 
     mem2 = NominalMemoryBank()
@@ -124,12 +124,12 @@ def test_memory_bank_state_dict_roundtrip():
 
 
 def test_checkpoint_category_mismatch_fails_closed(tmp_path):
-    model = VISTAAnomalyModel(category="bottle")
+    model = VISTAAnomalyModel(category="bottle", pretrained=False)
     ckpt_path = str(tmp_path / "bottle_model.pth")
     model.save_checkpoint(ckpt_path)
 
     # Attempt to load checkpoint into a model expecting category "cable"
-    model_cable = VISTAAnomalyModel(category="cable")
+    model_cable = VISTAAnomalyModel(category="cable", pretrained=False)
     with pytest.raises(ValueError, match="Checkpoint category mismatch"):
         model_cable.load_checkpoint(ckpt_path, expected_category="cable")
     assert model_cable.state == ModelState.INVALID

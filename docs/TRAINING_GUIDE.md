@@ -1,17 +1,18 @@
-# VISTA-VLM V5.0 Training, Memory Fitting & Calibration Guide
+# VISTA-VLM V7.3 Training, Memory Fitting & Calibration Guide
 
-**Document ID:** `V5-DOC-TRN-001`  
-**Version:** 5.0.0  
-**Status:** APPROVED  
-**Date:** 2026-11-11  
+**Document ID:** `V7_3-DOC-TRN-001`  
+**Version:** 7.3.0  
+**Status:** ACTIVE  
+**Date:** 2026-12-29  
 
 ---
 
-## 1. Overview of V5.0 Training Paradigm
+## 1. Overview of V7.3 Training Paradigm
 
-VISTA-VLM V5.0 combines two complementary learning paradigms:
-1. **Parametric Self-Supervised Neural Training**: The pre-trained DINOv2 ViT-S/14 backbone is frozen. The FiLM fusion module, Progressive Squeeze-and-Excitation (SE) segmentation decoder, lateral skip projections, deep auxiliary heads, and classification head are trained jointly using procedural synthetic anomalies.
-2. **Non-Parametric Nominal Memory Fitting**: Extracts multi-scale patch features (Blocks 4 & 8) from normal training images and builds a compact coreset memory bank ($M = 1,500$ prototypes). This grounds the neural decoder and eliminates spatial localization collapse.
+VISTA-VLM V7.3 uses a centralized memory-first multi-epoch training engine (`vista_vlm/training/trainer.py`, `VISTATrainer`):
+1. **Verified Pretrained Backbone (Frozen by Default)**: Loads authentic `facebook/dinov2-small` (`ed25f3a31f`, SHA-256 verified). Optional controlled partial unfreezing is supported via `unfreeze_last_n_blocks` with differential `backbone_lr` (default `1e-5` vs decoder `1e-4`).
+2. **Memory-First Initialization**: Fits the nominal coreset memory bank ($M = 1,500$ prototypes, Blocks 4 & 8) on normal training samples **before** neural optimization so training loss, validation, calibration, and deployed inference share identical `compute_image_anomaly_score()` formulations.
+3. **Resource-Safe Execution (4 GB VRAM / CPU)**: Supports `batch_size = 1` with `grad_accum_steps = 4`, optional CUDA AMP, early stopping, cosine/step/plateau LR scheduling, gradient clipping, and best-checkpoint restoration strictly from disjoint `val_selection`.
 
 ---
 

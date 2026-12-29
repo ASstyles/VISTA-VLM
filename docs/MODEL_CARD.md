@@ -1,7 +1,7 @@
-# VISTA-VLM V7.2 Model Card
+# VISTA-VLM V7.3 Model Card
 
-**Document ID:** `V7_2-DOC-CRD-001`  
-**Version:** 7.2.0  
+**Document ID:** `V7_3-DOC-CRD-001`  
+**Version:** 7.3.0  
 **Status:** RESEARCH DEVELOPMENT (NOT INDUSTRIALLY CERTIFIED)  
 **Date:** 2026-12-29  
 
@@ -9,16 +9,18 @@
 
 ## Model Details
 - **Model Name**: VISTA-VLM (Vision Intelligence through Spatial and Textual Alignment)
-- **Version**: 7.2.0
+- **Version**: 7.3.0
 - **Model Type**: Industrial Visual Anomaly Detection, Dense Spatial Localization, and Risk-Constrained Selective Inspection System
-- **Primary Visual Backbone**: Frozen DINOv2 ViT-S/14 architecture (`518 × 518` resolution, `37 × 37` patch grid, 384 embedding dim, blocks 4, 8, 12; V7.2 uses PyTorch `F.scaled_dot_product_attention`).
-  > **Important Disclosure:** `vista_vlm/models/backbones/dinov2.py` initializes with `pretrained=False` and `_load_pretrained()` is an empty stub. Current V7.0–V7.2 benchmark results use randomly initialized frozen ViT-S/14 weights rather than official pretrained DINOv2 weights. Pretrained weight integration is required before real-world industrial benchmarking.
+- **Primary Visual Backbone**: Official **pretrained DINOv2 ViT-S/14** (`facebook/dinov2-small`, pinned revision `ed25f3a31f01632728cabb09d1542f84ab7b0056`, `model.safetensors` SHA-256 `ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1`, `22,056,576` parameters, `518 × 518` resolution, `37 × 37` patch grid, 384 dim, blocks 4, 8, 12, SDPA attention, `trust_remote_code=False`).
+  - Defaults to `pretrained=True` with **no silent random fallback**. Missing/corrupted checkpoints raise `PretrainedWeightsError`.
+  - Random initialization (`pretrained=False`) is restricted strictly to isolated unit tests and tagged `uninitialized_random_test_only`.
+  - _Historical note_: V7.0–V7.2 artifacts used an uninitialized random frozen ViT stub (`uninitialized_random_frozen_stub`). Do not compare V7.3 pretrained features to V7.0–V7.2 without marking the backbone difference.
 - **Spatial Memory Guide**: Nominal Memory Bank (`M = 1,500` prototypes via Approximate Greedy k-Center, `k = 3`, reference-calibrated residual fusion `w_mem = 0.65`).
 - **Unified Image Scoring**: Shared `compute_image_anomaly_score()` used identically across training, validation, conformal calibration, and inference (`w_mem=0.40`, `w_spatial=0.30`, `w_head=0.30`, `top_k_ratio=0.005`).
-- **Trainable Components**: Global-Local FiLM fusion, progressive SE-attention segmentation decoder with lateral skips, deep supervision heads, and global classification head.
-- **Training Engine**: Centralized `vista_vlm/training/trainer.py` (`VISTATrainer`) with memory-first initialization, configurable multi-epoch budget, cosine/step/plateau LR scheduling, gradient clipping, early stopping, and best-checkpoint restoration strictly from disjoint `val_selection`.
+- **Trainable Components**: Global-Local FiLM fusion, progressive SE-attention segmentation decoder with lateral skips, deep supervision heads, and global classification head. Optional partial backbone unfreezing supported via `unfreeze_last_n_blocks` and differential `backbone_lr`.
+- **Training Engine**: Centralized `vista_vlm/training/trainer.py` (`VISTATrainer`) with memory-first initialization, gradient accumulation (`grad_accum_steps`), cosine/step/plateau LR scheduling, gradient clipping, early stopping, and best-checkpoint restoration strictly from disjoint `val_selection`.
 - **Language Verifier**: Frozen CLIP ViT-B/16 ROI crop interpretation (cached prompt ensembles).
-- **License**: MIT License (code only; public datasets carry separate non-commercial licenses).
+- **License**: MIT License (code only; pretrained weights follow Meta's Apache-2.0 DINOv2 license and public datasets carry separate non-commercial research licenses).
 
 ---
 

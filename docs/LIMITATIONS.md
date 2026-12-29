@@ -1,8 +1,8 @@
-# VISTA-VLM V6.0 Known Technical Limitations and Operating Constraints
+# VISTA-VLM V7.3 Known Technical Limitations and Operating Constraints
 
-**Document ID:** `V6-DOC-LIM-001`  
-**Version:** 6.0.0  
-**Status:** APPROVED  
+**Document ID:** `V7_3-DOC-LIM-001`  
+**Version:** 7.3.0  
+**Status:** ACTIVE  
 **Target:** Deployers, Automation Architects, and Quality Engineers  
 
 ---
@@ -40,5 +40,5 @@ VISTA-VLM V5.0 predictions cease to be statistically reliable outside the follow
 2. **Defects Smaller Than Patch Receptive Field**:
    At $518 \times 518$ input resolution, each DINOv2 patch spans $14 \times 14$ pixels ($\approx 2.7\text{ mm}$ for typical setups). While the progressive SE decoder recovers $>83\%$ of sub-patch defects, defects smaller than 4 contiguous pixels ($< 0.001\%$ of image area) may fall below detection thresholds.
 3. **Hardware Latency on Standard CPU**:
-   FP32 CPU latency on modern x86 hardware is $\approx 649\text{ ms}$ ($\approx 1.5\text{ FPS}$). Deployments requiring cycle times $< 250\text{ ms}$ must utilize GPU acceleration (TensorRT) or OpenVINO INT8 quantization.
+   Warm CPU latency with authentic pretrained `facebook/dinov2-small` (SDPA, `518 × 518`, `batch_size = 1`) is **717.61 ms P50 / 786.14 ms P95** (`1.38 FPS`, `626 MB` RSS) — above the `< 100 ms` Gate E target. Deployments requiring `< 100 ms` P95 must benchmark on CUDA GPU / ONNX Runtime / TensorRT hardware. Note that on the current dev workstation, an NVIDIA GeForce RTX 2050 (4 GB VRAM) is physically present, but the active Python 3.14 environment uses CPU-only PyTorch (`2.15.0+cpu`).
 

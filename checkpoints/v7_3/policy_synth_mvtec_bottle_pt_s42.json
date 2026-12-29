@@ -1,0 +1,107 @@
+{
+  "version": "7.2.0",
+  "category": "bottle",
+  "provenance": "procedural_synthetic_benchmark_fixture",
+  "calibrated_threshold": 0.390118,
+  "target_risk": 0.01,
+  "max_false_alarm_rate": null,
+  "min_coverage": 0.5,
+  "confidence_level": 0.95,
+  "effective_confidence_level": 0.95,
+  "bonferroni_correction": false,
+  "enforce_upper_bound": false,
+  "min_defective_accepted": 1,
+  "tuning_total_samples": 7,
+  "tuning_total_defective": 4,
+  "tuning_total_normal": 3,
+  "min_zero_failure_defects_for_bound": 299,
+  "num_candidates_evaluated": 200,
+  "num_feasible_candidates": 167,
+  "requires_independent_risk_audit": true,
+  "audit_status": "UNAUDITED",
+  "constraint_failure_counts": {
+    "coverage_below_min": 33,
+    "defective_accepted_below_min": 0,
+    "false_pass_risk_exceeded": 0,
+    "false_alarm_risk_exceeded": 0
+  },
+  "status": "VALID_EMPIRICAL_UNBOUNDED",
+  "selected_delta": 0.0,
+  "autonomous_qualified": false,
+  "reason": "Feasible operating point selected: delta=0.0000, coverage=100.00%, observed_fp_rate=0.00%, exact_ub_95=52.71%. NOTE: Selected on observed risk only (enforce_upper_bound=False); exact upper bound NOT satisfied unless audited.",
+  "selection_metrics": {
+    "delta": 0.0,
+    "lower_bound": 0.390118,
+    "upper_bound": 0.390118,
+    "total_samples": 7,
+    "total_defective": 4,
+    "total_normal": 3,
+    "accepted_samples": 7,
+    "abstained_samples": 0,
+    "coverage": 1.0,
+    "abstention_rate": 0.0,
+    "human_escalation_rate": 0.0,
+    "defective_accepted": 4,
+    "normal_accepted": 3,
+    "false_passes": 0,
+    "false_alarms": 0,
+    "total_errors": 0,
+    "false_pass_rate": 0.0,
+    "defect_escape_rate_of_all_defects": 0.0,
+    "false_alarm_rate": 0.0,
+    "selective_risk": 0.0,
+    "false_pass_ci": [
+      0.0,
+      0.489891
+    ],
+    "false_pass_exact_upper_bound": 0.527129,
+    "false_alarm_ci": [
+      0.0,
+      0.561497
+    ],
+    "false_alarm_exact_upper_bound": 0.631597,
+    "selective_risk_ci": [
+      0.0,
+      0.35433
+    ],
+    "selective_risk_exact_upper_bound": 0.348164
+  },
+  "best_observed_candidate": {
+    "delta": 0.0,
+    "lower_bound": 0.390118,
+    "upper_bound": 0.390118,
+    "total_samples": 7,
+    "total_defective": 4,
+    "total_normal": 3,
+    "accepted_samples": 7,
+    "abstained_samples": 0,
+    "coverage": 1.0,
+    "abstention_rate": 0.0,
+    "human_escalation_rate": 0.0,
+    "defective_accepted": 4,
+    "normal_accepted": 3,
+    "false_passes": 0,
+    "false_alarms": 0,
+    "total_errors": 0,
+    "false_pass_rate": 0.0,
+    "defect_escape_rate_of_all_defects": 0.0,
+    "false_alarm_rate": 0.0,
+    "selective_risk": 0.0,
+    "false_pass_ci": [
+      0.0,
+      0.489891
+    ],
+    "false_pass_exact_upper_bound": 0.527129,
+    "false_alarm_ci": [
+      0.0,
+      0.561497
+    ],
+    "false_alarm_exact_upper_bound": 0.631597,
+    "selective_risk_ci": [
+      0.0,
+      0.35433
+    ],
+    "selective_risk_exact_upper_bound": 0.348164
+  },
+  "sha256": "8739fb407d9d79bc6c986bf3953f1ea9ee34f47718a23ce2a6277dc617fe1bb6"
+}

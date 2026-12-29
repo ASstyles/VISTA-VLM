@@ -1,7 +1,7 @@
-# VISTA-VLM V7.2 Evaluation Protocol & Metric Standards
+# VISTA-VLM V7.3 Evaluation Protocol & Metric Standards
 
-**Document ID:** `V7_2-DOC-EVL-001`  
-**Version:** 7.2.0  
+**Document ID:** `V7_3-DOC-EVL-001`  
+**Version:** 7.3.0  
 **Status:** ACTIVE  
 **Date:** 2026-12-29  
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import platform
+import subprocess
 import time
 from typing import Any, Dict, List
 
@@ -37,6 +38,35 @@ def _summarize_ms(samples: List[float]) -> Dict[str, float]:
     }
 
 
+def _detect_nvidia_gpu_hardware() -> Dict[str, Any]:
+    """Detects physical NVIDIA GPU even if PyTorch is currently a CPU-only build."""
+    try:
+        out = subprocess.check_output(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,memory.total,driver_version",
+                "--format=csv,noheader,nounits",
+            ],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+        if not out:
+            return {"present": False}
+        line = out.splitlines()[0]
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) >= 3:
+            return {
+                "present": True,
+                "name": parts[0],
+                "vram_total_mb": int(parts[1]),
+                "driver_version": parts[2],
+            }
+    except Exception:
+        pass
+    return {"present": False}
+
+
 def get_hardware_summary(device: str = "cpu") -> Dict[str, Any]:
     info: Dict[str, Any] = {
         "device": device,
@@ -48,8 +78,23 @@ def get_hardware_summary(device: str = "cpu") -> Dict[str, Any]:
         "torch_version": torch.__version__,
         "cuda_available": torch.cuda.is_available(),
     }
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        info["ram_total_gb"] = round(vm.total / (1024 ** 3), 2)
+        info["ram_available_gb"] = round(vm.available / (1024 ** 3), 2)
+        info["process_rss_mb"] = round(psutil.Process(os.getpid()).memory_info().rss / (1024 ** 2), 2)
+    except Exception:
+        pass
     if torch.cuda.is_available():
         info["cuda_device_name"] = torch.cuda.get_device_name(0)
+        info["cuda_version"] = torch.version.cuda
+        props = torch.cuda.get_device_properties(0)
+        info["cuda_vram_total_mb"] = round(props.total_memory / (1024 ** 2), 1)
+    else:
+        hw_gpu = _detect_nvidia_gpu_hardware()
+        if hw_gpu.get("present"):
+            info["physical_gpu_detected_without_cuda_torch"] = hw_gpu
     return info
 
 
@@ -124,8 +169,20 @@ def profile_components(
     _, scoring_stats = _time_fn(_scoring)
     _, e2e_stats = _time_fn(lambda: model(x))
 
+    mem_stats: Dict[str, Any] = {}
+    try:
+        import psutil
+        mem_stats["process_rss_mb"] = round(psutil.Process(os.getpid()).memory_info().rss / (1024 ** 2), 2)
+        mem_stats["cpu_percent_snapshot"] = psutil.cpu_percent(interval=None)
+    except Exception:
+        pass
+    if device.startswith("cuda") and torch.cuda.is_available():
+        mem_stats["cuda_peak_allocated_mb"] = round(torch.cuda.max_memory_allocated() / (1024 ** 2), 2)
+        mem_stats["cuda_peak_reserved_mb"] = round(torch.cuda.max_memory_reserved() / (1024 ** 2), 2)
+
     return {
         "hardware": get_hardware_summary(device),
+        "memory_usage": mem_stats,
         "input_resolution": f"{input_size}x{input_size}",
         "batch_size": 1,
         "num_warmup": num_warmup,

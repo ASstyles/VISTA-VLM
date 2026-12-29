@@ -15,7 +15,12 @@ class PaDiM(nn.Module):
         super().__init__()
         self.image_size = image_size
         self.embed_dim = kwargs.get("d_reduced", embed_dim)
-        self.encoder = dinov2_vits14(img_size=image_size, out_indices=[4])
+        self.encoder = dinov2_vits14(
+            img_size=image_size,
+            out_indices=[4],
+            pretrained=kwargs.get("pretrained", True),
+            offline_only=kwargs.get("offline_only", False),
+        )
         for p in self.encoder.parameters():
             p.requires_grad = False
         self.encoder.eval()

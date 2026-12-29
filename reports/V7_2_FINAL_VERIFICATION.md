@@ -1,12 +1,14 @@
 # VISTA-VLM V7.2 — Final Verification & Release Readiness Report
 
+> **Historical Erratum (added in V7.3 audit, 2026-12-29):** At the time this report was written, PR #5 was open and unmerged. **PR #5 was subsequently merged into `main`** as commit `4db70aff0595aea7d72bab8cef3a6d1165f67e08` (`2026-12-29T05:44:57Z`). The historical lines below are preserved for auditability.
+
 **Date:** 2026-12-29  
 **Repository:** https://github.com/ASstyles/VISTA-VLM  
 **Development Branch:** `v7.2-verified-research-industrial-readiness`  
-**Pull Request (OPEN, unmerged):** https://github.com/ASstyles/VISTA-VLM/pull/5  
+**Pull Request (MERGED into `main` as `4db70af` — originally written while OPEN):** https://github.com/ASstyles/VISTA-VLM/pull/5  
 **Base Commit:** `d8599f9` (V7.1.0, merged to `origin/main` as `24c89b3`)  
 **Verified CI Commit:** `5ba1cbf`  
-**Main Branch Modified:** **NO** (`origin/main` remains untouched at `24c89b3`)  
+**Main Branch Modified (as of V7.3 audit):** **YES — PR #5 merged to `origin/main` as `4db70af`.**  
 
 ---
 

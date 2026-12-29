@@ -62,6 +62,10 @@ class VISTAInspectionPipeline:
             top_k_ratio=self.config.model.scoring.top_k_ratio,
             global_head_weight=self.config.model.scoring.global_head_weight,
             freeze_backbone=self.config.model.freeze_backbone,
+            pretrained=self.config.model.pretrained,
+            backbone_revision=self.config.model.backbone_revision,
+            backbone_local_path=self.config.model.backbone_local_path,
+            backbone_offline_only=self.config.model.backbone_offline_only,
         ).to(self.device)
         self.model.eval()
 

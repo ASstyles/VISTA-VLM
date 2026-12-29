@@ -55,6 +55,7 @@ def _small_model(image_size: int = 112) -> VISTAAnomalyModel:
         image_size=image_size,
         coreset_max_patches=64,
         category="tiny_test",
+        pretrained=False,
     )
 
 

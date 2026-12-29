@@ -53,6 +53,11 @@ checkpoints/**/*.pth
 checkpoints/**/*.pt
 !checkpoints/.gitkeep
 *.onnx
+*.safetensors
+data/raw/*.tar
+data/raw/*.tar.xz
+data/raw/*.tar.gz
+data/raw/*.zip
 
 # Environment & Secrets
 .env
