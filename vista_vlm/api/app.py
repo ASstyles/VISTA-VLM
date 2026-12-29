@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+import vista_vlm
 from vista_vlm.api.routes import router
 from vista_vlm.utils.logger import setup_logger
 
@@ -16,7 +17,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="VISTA-VLM Inference & Intelligence API",
         description="Vision Intelligence through Spatial and Textual Alignment for Industrial Anomaly Detection and Localization",
-        version="7.0.0",
+        version=vista_vlm.__version__,
         docs_url="/docs",
         redoc_url="/redoc"
     )

@@ -40,7 +40,9 @@ from vista_vlm.data.mvtec import MVTecDataset
 from vista_vlm.data.visa import VisADataset
 from vista_vlm.data.manifest_manager import resolve_dataset_root
 from vista_vlm.data.synthetic import SyntheticAnomalyGenerator
-from vista_vlm.data.transforms import denormalize_image, VISTATransform
+from vista_vlm.data.transforms import VISTATransform
+from vista_vlm.training.trainer import TrainerConfig, VISTATrainer
+from vista_vlm.evaluation.historical_comparison import build_archived_v7_0_and_v7_1_entries, validate_historical_comparison
 from vista_vlm.models.baselines import PatchCore, PaDiM, WinCLIP, AnomalyCLIP
 from vista_vlm.models.vista_model import VISTAAnomalyModel
 from vista_vlm.calibration.conformal import ConformalCalibrator
@@ -118,45 +120,20 @@ def train_one_epoch_synthetic(
     transform: VISTATransform,
     device: str = "cpu"
 ) -> float:
-    """Trains fusion and decoder on normal images with synthetic perturbations."""
-    model.train()
-    total_loss = 0.0
-    num_batches = 0
-
-    for batch in dataloader:
-        images_norm = batch["image"]
-        B, C, H, W = images_norm.shape
-
-        augmented_images = []
-        target_masks = []
-        target_labels = []
-
-        for b in range(B):
-            img_uint8 = denormalize_image(images_norm[b])
-            src_uint8 = denormalize_image(images_norm[(b + 1) % B]) if B > 1 else None
-            pert_img, gt_mask, is_anom = synthetic_gen(img_uint8, source_image=src_uint8)
-            img_tensor, mask_tensor = transform(pert_img, gt_mask)
-
-            augmented_images.append(img_tensor.unsqueeze(0))
-            target_masks.append(mask_tensor.unsqueeze(0))
-            target_labels.append(1.0 if is_anom else 0.0)
-
-        batch_x = torch.cat(augmented_images, dim=0).to(device)
-        batch_mask = torch.cat(target_masks, dim=0).to(device)
-        batch_label = torch.tensor(target_labels, dtype=torch.float32, device=device)
-
-        pred = model(batch_x, return_aux=True)
-        loss_dict = model.compute_loss(pred, batch_mask, batch_label)
-
-        loss = loss_dict["loss_total"]
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-
-        total_loss += loss.item()
-        num_batches += 1
-
-    return total_loss / max(1, num_batches)
+    """Legacy 1-epoch helper delegating to centralized VISTATrainer."""
+    cfg = TrainerConfig(epochs=1, device=device, compute_aupro_during_val=False)
+    trainer = VISTATrainer(cfg)
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    stats = trainer._train_one_epoch(
+        model=model,
+        train_loader=dataloader,
+        optimizer=optimizer,
+        scaler=None,
+        synthetic_gen=synthetic_gen,
+        transform=transform,
+        trainable_params=trainable_params,
+    )
+    return float(stats["train_loss"])
 
 
 def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dict[str, Any]:
@@ -197,18 +174,15 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
     # =========================================================================
     logger.info("--- Starting Track 1: In-Domain 4-Partition Anomaly Detection ---")
     t1_results: Dict[str, Any] = {"per_category": {}, "macro_metrics": {}}
-    all_img_aurocs: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": [], "VISTA-VLM V7.0": []}
-    all_pix_aurocs: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": [], "VISTA-VLM V7.0": []}
-    all_aupros: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": [], "VISTA-VLM V7.0": []}
-    all_ious: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": [], "VISTA-VLM V7.0": []}
-    all_dices: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": [], "VISTA-VLM V7.0": []}
-    all_fars: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": [], "VISTA-VLM V7.0": []}
+    all_img_aurocs: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": []}
+    all_pix_aurocs: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": []}
+    all_aupros: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": []}
+    all_ious: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": []}
+    all_dices: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": []}
+    all_fars: Dict[str, List[float]] = {"PatchCore": [], "PaDiM": [], "VISTA-VLM V7.1": []}
 
     all_test_y_true: List[int] = []
     all_test_y_scores: List[float] = []
-
-    synthetic_gen = SyntheticAnomalyGenerator(anomaly_prob=0.5, seed=42)
-    transform = VISTATransform(image_size=cfg["model"]["image_size"], is_training=True)
 
     trained_models: Dict[str, VISTAAnomalyModel] = {}
     calibrators: Dict[str, ConformalCalibrator] = {}
@@ -258,34 +232,37 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
             category=cname
         ).to(device)
 
-        # Step A: Fit nominal reference memory bank FIRST on normal training samples (APPROACH A: Memory-First Training)
-        vista_model.fit_memory_bank(
-            train_loader,
+        # Step A & B: Centralized multi-epoch memory-first training via VISTATrainer
+        trainer_cfg = TrainerConfig(
+            epochs=int(cfg.get("training", {}).get("epochs", 10)),
+            batch_size=4,
+            lr=float(cfg.get("training", {}).get("lr", 1e-4)),
+            weight_decay=1e-4,
+            scheduler="cosine",
+            early_stopping_patience=int(cfg.get("training", {}).get("early_stopping_patience", 4)),
+            selection_metric="val_loss",
+            seed=42,
+            memory_max_patches=cfg["model"]["coreset_max_patches"],
+            image_size=cfg["model"]["image_size"],
             device=device,
-            max_patches=cfg["model"]["coreset_max_patches"],
-            category=cname
+            checkpoint_dir="checkpoints",
+            checkpoint_name=f"vista_{dname}_{cname}.pth",
+            compute_aupro_during_val=False,
         )
-
-        # Step B: Train fusion, decoder, and global head with memory guidance and unified scoring active
-        trainable_params = [p for p in vista_model.parameters() if p.requires_grad]
-        optimizer = torch.optim.AdamW(trainable_params, lr=1e-4, weight_decay=1e-4)
-        for ep in range(1):
-            train_one_epoch_synthetic(vista_model, train_loader, optimizer, synthetic_gen, transform, device=device)
-
-        # Step C: Save checkpoint atomically with V7.1 metadata
-        ckpt_path = os.path.join("checkpoints", f"vista_{dname}_{cname}.pth")
-        vista_model.save_checkpoint(
-            ckpt_path,
-            optimizer=optimizer,
-            epoch=1,
+        trainer = VISTATrainer(trainer_cfg)
+        train_res = trainer.fit(
+            model=vista_model,
+            train_loader=train_loader,
+            val_loader=tune_loader,
+            fit_memory_first=True,
+            category=cname,
             extra_metadata={
-                "category": cname,
                 "dataset": dname,
-                "version": "7.1.0",
+                "version": vista_vlm.__version__,
                 "coreset_algorithm": cfg["model"]["coreset_algorithm"],
-                "architecture": "v7.1.0-calibrated-multiscale-memory-residual-fusion"
-            }
+            },
         )
+        _ = train_res
 
         # Step D: Split-conformal calibration on independent val_calibration partition
         vista_model.eval()
@@ -350,7 +327,7 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
         vista_res["selective_prediction"] = fp_analysis
         vista_res["selective_uncertainty_band"] = opt_delta
         cat_eval["VISTA-VLM V7.1"] = vista_res
-        cat_eval["VISTA-VLM V7.0"] = vista_res
+        # Note: Do NOT assign vista_res to "VISTA-VLM V7.0" (invalid alias defect fixed in V7.2).
 
         t1_results["per_category"][cname] = cat_eval
         trained_models[cname] = vista_model
@@ -360,7 +337,7 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
         all_test_y_scores.extend(test_y_scores)
 
         # Aggregate metrics
-        for mname in ["PatchCore", "PaDiM", "VISTA-VLM V7.1", "VISTA-VLM V7.0"]:
+        for mname in ["PatchCore", "PaDiM", "VISTA-VLM V7.1"]:
             res_m = cat_eval[mname]
             all_img_aurocs[mname].append(res_m["image_level"]["auroc"])
             all_pix_aurocs[mname].append(res_m["pixel_level"]["pixel_auroc"])
@@ -370,7 +347,7 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
             all_fars[mname].append(res_m["reliability"]["empirical_false_alarm_rate"])
 
     # Compute Track 1 Macro Summary
-    for mname in ["PatchCore", "PaDiM", "VISTA-VLM V7.1", "VISTA-VLM V7.0"]:
+    for mname in ["PatchCore", "PaDiM", "VISTA-VLM V7.1"]:
         t1_results["macro_metrics"][mname] = {
             "image_auroc": compute_statistical_confidence_intervals(all_img_aurocs[mname]),
             "pixel_auroc": compute_statistical_confidence_intervals(all_pix_aurocs[mname]),
@@ -388,7 +365,15 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
         confidence=0.95
     )
     qualification_report["bootstrap_cis"]["VISTA-VLM V7.1"] = boot_ci
-    qualification_report["bootstrap_cis"]["VISTA-VLM V7.0"] = boot_ci
+    e70, e71_arch = build_archived_v7_0_and_v7_1_entries()
+    if e70 is not None and e71_arch is not None:
+        hc_ok, hc_errs = validate_historical_comparison(e70, e71_arch)
+        qualification_report["historical_comparison"] = {
+            "validation_passed": hc_ok,
+            "validation_errors": hc_errs,
+            "archived_v7_0": e70,
+            "archived_v7_1": e71_arch,
+        }
     qualification_report["tracks"]["track_1_in_domain"] = t1_results
 
     # Save overall calibration and OOD parameters for bottle (default API category)
@@ -500,7 +485,7 @@ def run_v7_qualification(config_path: str = "configs/qualification.yaml") -> Dic
         "false_alarm_inspection": {
             "root_cause": "High-frequency surface textures (rough leather grain, woven tiles) exceed raw Euclidean nearest-neighbor distances when calibrated on self-training memory bank.",
             "mitigation_applied": "Independent split-conformal calibration on held-out val_calibration samples + robust MAD reference scaling + top-k spatial pooling.",
-            "residual_far_percent": t1_results["macro_metrics"]["VISTA-VLM V7.0"]["false_alarm_rate"]["mean"] * 100.0,
+            "residual_far_percent": t1_results["macro_metrics"]["VISTA-VLM V7.1"]["false_alarm_rate"]["mean"] * 100.0,
             "target_far_percent": cfg["calibration"]["target_false_alarm_rate"] * 100.0
         },
         "tiny_defects_inspection": {

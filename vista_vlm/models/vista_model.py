@@ -422,7 +422,8 @@ class VISTAAnomalyModel(nn.Module):
         """
         B, C, H, W = x.shape
 
-        # 1. Backbone features
+        # 1. Backbone features (callers use torch.inference_mode() at inference time;
+        # keep torch.no_grad() inside forward so tensors remain autograd-compatible during training)
         with torch.no_grad():
             feat_dict = self.encoder(x)
             patch_feats = feat_dict["patch_features"]  # List of [B, embed_dim, 37, 37]
@@ -574,11 +575,14 @@ class VISTAAnomalyModel(nn.Module):
         specifications, nominal memory bank state, and SHA-256 integrity digest.
         Uses atomic file write to prevent corrupted checkpoint saves on interruption.
         """
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        import vista_vlm
         meta = extra_metadata or {}
         meta.update({
-            "version": "7.1.0",
-            "architecture": "v7.1.0-calibrated-multiscale-memory-residual-fusion",
+            "version": vista_vlm.__version__,
+            "architecture": f"v{vista_vlm.__version__}-calibrated-multiscale-memory-residual-fusion",
             "backbone": self.backbone_name,
             "embed_dim": self.embed_dim,
             "out_indices": self.out_indices,
@@ -592,7 +596,7 @@ class VISTAAnomalyModel(nn.Module):
         })
 
         checkpoint = {
-            "version": "7.1.0",
+            "version": vista_vlm.__version__,
             "model_state_dict": self.state_dict(),
             "memory_bank_state": self.nominal_memory.state_dict(),
             "memory_bank": self.nominal_memory.patches.cpu() if self.nominal_memory.patches is not None else None,

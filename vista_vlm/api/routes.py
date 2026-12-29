@@ -7,6 +7,7 @@ from PIL import Image
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, status
 from fastapi.responses import JSONResponse
 
+import vista_vlm
 from vista_vlm.api.schemas import (
     InspectionResponse,
     BatchInspectionRequest,
@@ -58,7 +59,7 @@ def health_check():
         model_st = model_st.value
     return HealthResponse(
         status="healthy",
-        system_version="7.1.0",
+        system_version=vista_vlm.__version__,
         device=str(pipeline.device),
         backbone=pipeline.config.model.backbone,
         models_loaded=True,
@@ -70,7 +71,7 @@ def health_check():
 @router.get("/health/live")
 def liveness_check():
     """Kubernetes liveness probe: returns 200 immediately if process is alive."""
-    return {"status": "alive", "timestamp": time.time(), "version": "7.1.0"}
+    return {"status": "alive", "timestamp": time.time(), "version": vista_vlm.__version__}
 
 
 @router.get("/health/ready")
@@ -107,7 +108,7 @@ def readiness_check():
 
         return {
             "status": "ready",
-            "version": "7.0.0",
+            "version": vista_vlm.__version__,
             "model_state": str(model_st),
             "device": str(pipeline.device),
             "calibrated_categories": list(pipeline.calibrator.category_thresholds.keys()),
@@ -125,8 +126,8 @@ def get_model_info():
     pipeline = get_pipeline()
     footprint = get_model_footprint(pipeline.model)
     return ModelInfoResponse(
-        version="7.0.0",
-        architecture="VISTA-VLM v7.0 (Vision Intelligence through Spatial and Textual Alignment)",
+        version=vista_vlm.__version__,
+        architecture=f"VISTA-VLM v{vista_vlm.__version__} (Vision Intelligence through Spatial and Textual Alignment)",
         backbone=pipeline.config.model.backbone,
         embed_dim=pipeline.config.model.embed_dim,
         patch_size=pipeline.config.data.patch_size,

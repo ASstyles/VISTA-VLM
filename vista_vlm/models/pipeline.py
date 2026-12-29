@@ -157,7 +157,7 @@ class VISTAInspectionPipeline:
         """
         Runs complete VISTA-VLM inspection pipeline on an image.
         """
-        t0 = time.time()
+        t0 = time.perf_counter()
         inspection_id = f"insp_{uuid.uuid4().hex[:12]}"
 
         # 1. Image preprocessing
@@ -169,7 +169,7 @@ class VISTAInspectionPipeline:
         img_tensor = img_tensor.unsqueeze(0).to(self.device) # [1, 3, 518, 518]
 
         # 2. VISTA model forward pass
-        with torch.no_grad():
+        with torch.inference_mode():
             outputs = self.model(img_tensor)
 
         image_score = float(outputs["image_score"].squeeze().cpu().item())
@@ -292,7 +292,7 @@ class VISTAInspectionPipeline:
             review_reason=escalation_eval["reason"]
         )
 
-        elapsed_ms = round((time.time() - t0) * 1000.0, 2)
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         return InspectionResponse(
             inspection_id=inspection_id,

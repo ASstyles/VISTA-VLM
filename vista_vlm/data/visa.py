@@ -165,32 +165,50 @@ class VisADataset(BaseAnomalyDataset):
                 if cat_col and row[cat_col].strip().lower() != category.lower():
                     continue
 
-                rel_img = row[img_col].strip().replace("\\", "/")
+                rel_img = (row.get(img_col) or "").strip().replace("\\", "/")
+                if not rel_img:
+                    raise ValueError(f"Malformed VisA CSV {csv_path}: Empty image path in row {row}")
+
                 abs_img = os.path.join(root_dir, rel_img) if not os.path.isabs(rel_img) else rel_img
                 if not os.path.exists(abs_img):
                     # Try resolving relative to category dir
                     cand = os.path.join(root_dir, category, rel_img)
                     if os.path.exists(cand):
                         abs_img = cand
+                    else:
+                        raise ValueError(f"Malformed VisA CSV {csv_path}: Referenced image not found: {abs_img}")
 
                 if abs_img in seen_images:
                     raise ValueError(f"Duplicate image identity across splits detected in VisA CSV: {abs_img}")
                 seen_images.add(abs_img)
 
                 abs_mask = None
-                if mask_col and row[mask_col].strip():
+                if mask_col and (row.get(mask_col) or "").strip():
                     rel_mask = row[mask_col].strip().replace("\\", "/")
                     cand_mask = os.path.join(root_dir, rel_mask) if not os.path.isabs(rel_mask) else rel_mask
-                    if os.path.exists(cand_mask):
-                        abs_mask = cand_mask
+                    if not os.path.exists(cand_mask):
+                        raise ValueError(f"Malformed VisA CSV {csv_path}: Referenced mask not found: {cand_mask}")
+                    abs_mask = cand_mask
 
-                s_split = row[split_col].strip().lower()
+                s_split = (row.get(split_col) or "").strip().lower()
+                if s_split not in ("train", "training", "test", "testing", "val", "validation"):
+                    raise ValueError(f"Malformed VisA CSV {csv_path}: Invalid split value '{s_split}'")
+
                 is_anom = False
                 if label_col:
-                    l_val = row[label_col].strip().lower()
-                    is_anom = l_val in ("anomaly", "anomalous", "1", "defect", "defective")
+                    l_val = (row.get(label_col) or "").strip().lower()
+                    if l_val in ("anomaly", "anomalous", "1", "defect", "defective"):
+                        is_anom = True
+                    elif l_val in ("normal", "good", "0"):
+                        is_anom = False
+                    else:
+                        raise ValueError(f"Malformed VisA CSV {csv_path}: Invalid label value '{l_val}'")
 
                 if s_split in ("train", "training"):
+                    if is_anom:
+                        raise ValueError(
+                            f"Malformed VisA CSV {csv_path}: Anomalous sample assigned to train split: {abs_img}"
+                        )
                     raw_train_normal.append((abs_img, abs_mask))
                 else:
                     if is_anom:

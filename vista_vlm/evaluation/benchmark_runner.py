@@ -25,7 +25,7 @@ def tune_vista_pixel_threshold(
         model.eval()
     y_masks = []
     y_pred_maps = []
-    with torch.no_grad():
+    with torch.inference_mode():
         for batch in dataloader:
             images = batch["image"].to(device)
             masks = batch["mask"].squeeze(1).cpu().numpy()
@@ -132,15 +132,15 @@ def evaluate_vista_model(
     y_pred_map_list = []
     latencies = []
 
-    with torch.no_grad():
+    with torch.inference_mode():
         for batch in dataloader:
             images = batch["image"].to(device)
             labels = batch["label"].cpu().numpy()
             masks = batch["mask"].squeeze(1).cpu().numpy() # [B, H, W]
 
-            t0 = time.time()
+            t0 = time.perf_counter()
             outputs = model(images)
-            lat = (time.time() - t0) * 1000.0 / images.shape[0]
+            lat = (time.perf_counter() - t0) * 1000.0 / images.shape[0]
             latencies.append(lat)
 
             scores = outputs["image_score"].cpu().numpy()

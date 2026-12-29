@@ -24,7 +24,8 @@ def test_readiness_all_components_valid(mock_ready_pipeline):
     """Scenario 1: All components valid -> HTTP 200, status='ready'."""
     res = readiness_check()
     assert res["status"] == "ready"
-    assert res["version"] == "7.0.0"
+    import vista_vlm
+    assert res["version"] == vista_vlm.__version__
     assert res["model_state"] == "READY"
     assert res["calibrated_categories"] == ["bottle"]
     assert "timestamp" in res

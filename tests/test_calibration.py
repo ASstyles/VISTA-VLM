@@ -169,8 +169,8 @@ def test_selective_predictor_prevents_zero_coverage_on_tight_distribution():
         min_coverage=0.50
     )
 
-    # Delta must be reasonably small, not wiping out everything
-    assert 0.001 <= delta <= 0.05
+    # Delta must be reasonably small (0.0 is valid when tuning classes are cleanly separated), not wiping out everything
+    assert 0.0 <= delta <= 0.05
 
     # Evaluate on test set with similar spread
     test_scores = np.array([0.74, 0.755, 0.76, 0.766, 0.775, 0.78, 0.785, 0.795])

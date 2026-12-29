@@ -168,9 +168,11 @@ class OODDetector:
 
     def save(self, path: str):
         """Saves OOD profiles to JSON."""
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
         data = {
-            "version": "6.0.0",
+            "version": "7.2.0",
             "metric": self.metric,
             "threshold_percentile": self.threshold_percentile,
             "shrinkage": self.shrinkage,

@@ -1,50 +1,51 @@
-# VISTA-VLM V6.0 Model Card
+# VISTA-VLM V7.2 Model Card
 
-**Document ID:** `V6-DOC-CRD-001`  
-**Version:** 6.0.0  
-**Status:** RELEASED  
-**Date:** 2026-11-11  
+**Document ID:** `V7_2-DOC-CRD-001`  
+**Version:** 7.2.0  
+**Status:** RESEARCH DEVELOPMENT (NOT INDUSTRIALLY CERTIFIED)  
+**Date:** 2026-12-29  
 
 ---
 
 ## Model Details
 - **Model Name**: VISTA-VLM (Vision Intelligence through Spatial and Textual Alignment)
-- **Version**: 6.0.0
-- **Model Type**: Industrial Multimodal Anomaly Detection, Dense Spatial Localization, and Calibrated Selective Inspection System
-- **Primary Visual Backbone**: Frozen DINOv2 ViT-S/14 ($518 \times 518$ resolution, $37 \times 37$ grid, 384 embedding dimensions, intermediate multi-scale extraction from blocks 4, 8, 12)
-- **Spatial Memory Guide**: Exact & Approximate Greedy k-Center Nominal Memory Bank ($M=1,500$ prototypes) with Reference-Calibrated Residual Spatial Guidance ($w_{\text{mem}} = 0.65$)
-- **Image-Level Scoring Head**: Multi-modal hybrid score combining reference-calibrated memory distance ($70\%$) and spatial top-$k$ pooling ($30\%$)
-- **Language Verifier**: Frozen CLIP ViT-B/16 (512-dim embedding, pre-cached industrial prompt ensembles)
-- **Trainable Components**: Multi-scale Global-Local FiLM modulation, progressive conv decoder with Squeeze-and-Excitation channel attention, lateral skip projections, deep supervision heads (2,073,908 trainable parameters)
-- **Loss Formulation**: Multi-task supervision combining Binary Focal Loss ($\alpha=0.75, \gamma=2.0$), Soft Dice Loss, Asymmetric Tversky Loss ($\alpha=0.7, \beta=0.3$), and differentiable Sobel Boundary Loss
-- **License**: MIT License
+- **Version**: 7.2.0
+- **Model Type**: Industrial Visual Anomaly Detection, Dense Spatial Localization, and Risk-Constrained Selective Inspection System
+- **Primary Visual Backbone**: Frozen DINOv2 ViT-S/14 architecture (`518 × 518` resolution, `37 × 37` patch grid, 384 embedding dim, blocks 4, 8, 12; V7.2 uses PyTorch `F.scaled_dot_product_attention`).
+  > **Important Disclosure:** `vista_vlm/models/backbones/dinov2.py` initializes with `pretrained=False` and `_load_pretrained()` is an empty stub. Current V7.0–V7.2 benchmark results use randomly initialized frozen ViT-S/14 weights rather than official pretrained DINOv2 weights. Pretrained weight integration is required before real-world industrial benchmarking.
+- **Spatial Memory Guide**: Nominal Memory Bank (`M = 1,500` prototypes via Approximate Greedy k-Center, `k = 3`, reference-calibrated residual fusion `w_mem = 0.65`).
+- **Unified Image Scoring**: Shared `compute_image_anomaly_score()` used identically across training, validation, conformal calibration, and inference (`w_mem=0.40`, `w_spatial=0.30`, `w_head=0.30`, `top_k_ratio=0.005`).
+- **Trainable Components**: Global-Local FiLM fusion, progressive SE-attention segmentation decoder with lateral skips, deep supervision heads, and global classification head.
+- **Training Engine**: Centralized `vista_vlm/training/trainer.py` (`VISTATrainer`) with memory-first initialization, configurable multi-epoch budget, cosine/step/plateau LR scheduling, gradient clipping, early stopping, and best-checkpoint restoration strictly from disjoint `val_selection`.
+- **Language Verifier**: Frozen CLIP ViT-B/16 ROI crop interpretation (cached prompt ensembles).
+- **License**: MIT License (code only; public datasets carry separate non-commercial licenses).
 
 ---
 
 ## Intended Use & Safety Classification
 - **Classification**: **Non-Safety-Related Advisory Quality Inspection Software**.
 - **Certification Status**: No Safety Integrity Level (SIL under IEC 61508) or Performance Level (PL under ISO 13849-1) is claimed or implied.
-- **Intended Use**: Automated optical quality inspection (AOI) to detect surface defects, dimensional non-conformities, and foreign contaminants on manufactured articles.
-- **Prohibited Use**: Must never be used as a primary safety-critical interlock, machine emergency-stop device, or autonomous human-hazard protection guard.
-- **Operating Modes & Physical Dispositions**:
-  - `NORMAL` $\rightarrow$ `ACCEPT` (Part released to next station)
-  - `ANOMALY_DETECTED` $\rightarrow$ `REJECT` (Diverted to scrap/rework)
-  - `UNCERTAIN` $\rightarrow$ `HUMAN_REVIEW` (Flagged for operator visual confirmation)
-  - `OOD` $\rightarrow$ `QUARANTINE` (Isolated in locked chute)
-  - `IMAGE_QUALITY_FAILURE` $\rightarrow$ `HOLD` (Line halted; camera/lighting check)
+- **Prohibited Use**: Must never serve as a primary safety interlock, emergency-stop mechanism, or human-hazard protective guard.
+- **Fail-Closed Operational States**:
+  - `NORMAL` → `ACCEPT`
+  - `ANOMALY_DETECTED` → `REJECT`
+  - `UNCERTAIN` → `HUMAN_REVIEW`
+  - `OOD` → `QUARANTINE`
+  - `IMAGE_QUALITY_FAILURE` → `HOLD`
+  - `NO_VALID_OPERATING_POINT` / `INSUFFICIENT_DATA` → `HUMAN_REVIEW_REQUIRED` → `HUMAN_REVIEW`
 
 ---
 
-## Statistical Reliability & Calibration
-- **Conformal Calibration**: Finite-sample Split Conformal Prediction with order statistic rank $k = \lceil(n+1)(1-\alpha)\rceil$ ensuring non-conformity guarantees under exchangeability.
-- **OOD Detection**: Ledoit-Wolf shrinkage covariance Mahalanobis distance with fail-closed rejection on uncalibrated query domains.
-- **Selective Risk**: Labelled validation set tuning with Wilson score intervals and Clopper-Pearson exact one-sided binomial upper confidence limits.
+## Statistical Reliability & Limitations
+- **Conformal Calibration**: Finite-sample Split Conformal Prediction (`k = ceil((n+1)(1-alpha))`) rejecting insufficient `n` with `InsufficientSampleSizeError`, plus SHA-256 verification on load.
+- **OOD Detection**: Ledoit-Wolf shrinkage covariance Mahalanobis distance with fail-closed rejection on uncalibrated categories.
+- **Selective Prediction (V7.2)**: Actively enforces `target_risk` and `min_coverage` without silent relaxation. Returns `NO_VALID_OPERATING_POINT` when infeasible. Requires at least **299 zero-failure accepted defective samples** (`N_def_accepted >= 299`) on an independent real-data audit partition for the exact one-sided 95% Clopper-Pearson upper bound to fall below 1%.
+- **Hardware Latency Note**: Warm CPU P50/P95 at `518 × 518` is ~787–914 ms (above the 100 ms pilot target). GPU/TensorRT or optimized runtime hardware is required for Gate E.
 
 ---
 
-## Qualification Gate Summary
-- **Gate A (Software Engineering)**: `PASS` — 95 automated tests passing, clean wheel/sdist packaging, ruff linting clean, TypeScript frontend build certified.
-- **Gate B (Research Validity)**: `BLOCKED` — Genuine external benchmark archives not present in `data/real/`; procedural synthetic fixtures isolated in `data/synthetic_fixtures/`.
-- **Gate C (Detection Quality)**: `PASS` — High-discrimination image-level AUROC $\ge 0.90$, pixel AUROC $\ge 0.95$, AUPRO $\ge 0.80$, false-alarm operating point $\le 5\%$.
-- **Gate D (Industrial Pilot)**: `BLOCKED` — Supervised factory pilot pending on-site integration.
-- **Gate E (Functional Safety)**: `RESTRICTED` — Advisory operation only. Machine safeguarding must remain independent.
+## Authoritative Qualification Gates
+Qualification gates are **NOT** manually duplicated in this model card. Always consult the machine-generated source of truth:
+- [`reports/V7_2_RELEASE_GATE_MATRIX.md`](../reports/V7_2_RELEASE_GATE_MATRIX.md)
+- [`reports/V7_2_QUALIFICATION_REPORT.md`](../reports/V7_2_QUALIFICATION_REPORT.md)
+- [`reports/v7_qualification/v7_2_qualification_report.json`](../reports/v7_qualification/v7_2_qualification_report.json)

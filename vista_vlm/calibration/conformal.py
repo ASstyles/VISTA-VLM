@@ -178,9 +178,12 @@ class ConformalCalibrator:
 
     def save(self, path: str):
         """Saves calibration profiles with cryptographic digests and metadata using atomic replacement."""
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        import vista_vlm
         data = {
-            "version": "7.0.0",
+            "version": vista_vlm.__version__,
             "alpha": self.alpha,
             "category_thresholds": self.category_thresholds,
             "calibration_scores": self.calibration_scores,

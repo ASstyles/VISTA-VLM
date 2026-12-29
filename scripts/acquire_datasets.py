@@ -43,7 +43,9 @@ DATASET_CATALOG: Dict[str, Dict[str, Any]] = {
             "hazelnut", "leather", "metal_nut", "pill", "screw",
             "tile", "toothbrush", "transistor", "wood", "zipper"
         ],
-        "default_mount_path": "data/real/mvtec"
+        "default_mount_path": "data/real/mvtec_ad",
+        "alias_mount_paths": ["data/real/mvtec"],
+        "version": "1.0 (official release)",
     },
     "visa": {
         "name": "Visual Anomaly (VisA)",
@@ -58,7 +60,9 @@ DATASET_CATALOG: Dict[str, Dict[str, Any]] = {
             "candle", "capsules", "cashew", "chewinggum", "fryum",
             "macaroni", "pcb1", "pcb2", "pcb3", "pcb4", "pipe_fryum"
         ],
-        "default_mount_path": "data/real/visa"
+        "default_mount_path": "data/real/visa",
+        "alias_mount_paths": [],
+        "version": "2022-09-22",
     },
     "btad": {
         "name": "BeanTech Anomaly Detection (BTAD)",
@@ -70,7 +74,9 @@ DATASET_CATALOG: Dict[str, Dict[str, Any]] = {
         "commercial_use_permitted": False,
         "citation": "Mishra et al., VT-ADL: A Vision Transformer Network for Image Anomaly Detection and Localization, WACV 2021",
         "categories": ["01", "02", "03"],
-        "default_mount_path": "data/real/btad"
+        "default_mount_path": "data/real/btad",
+        "alias_mount_paths": [],
+        "version": "1.0",
     },
     "mpdd": {
         "name": "Mobile Phone Defect Dataset (MPDD)",
@@ -82,7 +88,9 @@ DATASET_CATALOG: Dict[str, Dict[str, Any]] = {
         "commercial_use_permitted": False,
         "citation": "Jezek et al., Deep Learning for Visual Anomaly Detection in Industrial Defect Recognition, IEEE Access 2021",
         "categories": ["bracket_black", "bracket_brown", "bracket_white", "connector", "metal_plate", "tubes"],
-        "default_mount_path": "data/real/mpdd"
+        "default_mount_path": "data/real/mpdd",
+        "alias_mount_paths": [],
+        "version": "1.0",
     }
 }
 
@@ -101,35 +109,57 @@ def verify_dataset_presence(dataset_key: str, mount_path: Optional[str] = None) 
         raise ValueError(f"Unknown dataset key: {dataset_key}")
 
     path = mount_path or info["default_mount_path"]
+    if mount_path is None and not os.path.isdir(path):
+        for alias in info.get("alias_mount_paths", []):
+            if os.path.isdir(alias):
+                path = alias
+                break
     exists = os.path.exists(path) and os.path.isdir(path)
 
     verified_categories = []
     missing_categories = []
     total_images = 0
+    total_masks = 0
+    valid_exts = ('.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp')
 
-    if exists:
-        for cat in info["categories"]:
-            cat_p = os.path.join(path, cat)
-            if os.path.exists(cat_p) and os.path.isdir(cat_p):
+    for cat in info["categories"]:
+        cat_p = os.path.join(path, cat)
+        if exists and os.path.exists(cat_p) and os.path.isdir(cat_p):
+            cat_imgs = 0
+            for root_d, _, files in os.walk(cat_p):
+                is_mask_dir = "ground_truth" in root_d.lower() or "masks" in root_d.lower()
+                n_files = len([f for f in files if f.lower().endswith(valid_exts)])
+                if is_mask_dir:
+                    total_masks += n_files
+                else:
+                    cat_imgs += n_files
+                    total_images += n_files
+            if cat_imgs > 0:
                 verified_categories.append(cat)
-                # Count files
-                for _, _, files in os.walk(cat_p):
-                    total_images += len([f for f in files if f.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp'))])
             else:
                 missing_categories.append(cat)
+        else:
+            missing_categories.append(cat)
 
     is_complete = exists and len(missing_categories) == 0 and total_images > 0
 
     return {
         "dataset": dataset_key,
         "name": info["name"],
+        "version": info.get("version", "unknown"),
+        "source_url": info["url"],
+        "homepage": info["homepage"],
         "mount_path": os.path.abspath(path),
         "is_mounted": exists,
         "is_complete": is_complete,
         "verified_categories": verified_categories,
         "missing_categories": missing_categories,
+        "expected_category_count": len(info["categories"]),
         "total_images": total_images,
+        "total_masks": total_masks,
         "license": info["license"],
+        "commercial_use_permitted": info["commercial_use_permitted"],
+        "citation": info["citation"],
         "status": "MOUNTED_AND_VERIFIED" if is_complete else "ABSENT_OR_INCOMPLETE"
     }
 
@@ -200,8 +230,8 @@ def main():
         print(f"Details: {summary['reason']}\n")
         for k, v in summary["datasets"].items():
             print(f"  [{v['status']}] {v['name']}: {v['mount_path']}")
-            print(f"     Categories verified: {len(v['verified_categories'])}/{len(v['verified_categories']) + len(v['missing_categories'])} | Images: {v['total_images']}")
-            print(f"     License: {v['license']}")
+            print(f"     Categories verified: {len(v['verified_categories'])}/{v['expected_category_count']} | Images: {v['total_images']} | Masks: {v['total_masks']}")
+            print(f"     License: {v['license']} | Commercial use permitted: {v['commercial_use_permitted']}")
         print("=" * 70)
         return
 

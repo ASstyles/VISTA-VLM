@@ -46,18 +46,25 @@ class MVTecDataset(BaseAnomalyDataset):
         tuning_ratio: float = 0.20,
         seed: int = 42,
         image_size: int = 518,
+        protocol: str = "4partition",
+        selection_ratio: float = 0.15,
+        risk_audit_ratio: float = 0.20,
     ):
         self.category = category
         self.split = split
         self.val_ratio = val_ratio
         self.tuning_ratio = tuning_ratio
         self.seed = seed
+        self.protocol = protocol
 
-        samples = self._load_samples(root_dir, category, val_ratio, tuning_ratio, seed)
+        samples = self._load_samples(
+            root_dir, category, val_ratio, tuning_ratio, seed,
+            protocol=protocol, selection_ratio=selection_ratio, risk_audit_ratio=risk_audit_ratio
+        )
         filtered = [s for s in samples if s.split == split]
 
-        if not filtered and samples:
-            # Backwards compatibility fallback if split requested is 'test' and tuning used
+        if not filtered and samples and protocol == "4partition":
+            # Backwards compatibility fallback only when explicitly in 4partition mode
             if split == "test":
                 filtered = [s for s in samples if s.split in ("test", "val_tuning")]
 
@@ -69,39 +76,66 @@ class MVTecDataset(BaseAnomalyDataset):
         category: str,
         val_ratio: float = 0.20,
         tuning_ratio: float = 0.20,
-        seed: int = 42
+        seed: int = 42,
+        protocol: str = "4partition",
+        selection_ratio: float = 0.15,
+        risk_audit_ratio: float = 0.20,
     ) -> List[ImageSample]:
+        if protocol not in ("official", "4partition", "5partition", "6partition"):
+            raise ValueError(
+                f"Unsupported MVTec protocol '{protocol}'. Choose from: official, 4partition, 5partition, 6partition."
+            )
         cat_dir = os.path.join(root_dir, category)
         if not os.path.exists(cat_dir):
             raise FileNotFoundError(f"MVTec category directory not found: {cat_dir}")
 
         samples: List[ImageSample] = []
         valid_exts = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp")
+        proto_tag = (
+            "official_mvtec_train_test" if protocol == "official"
+            else f"deterministic_{protocol}"
+        )
 
-        # 1. Train normal images -> deterministically split into 'train' and 'val_calibration'
+        # 1. Train normal images
         train_good_dir = os.path.join(cat_dir, "train", "good")
         if os.path.exists(train_good_dir):
             train_good_files = sorted(glob.glob(os.path.join(train_good_dir, "*.*")))
             train_good_files = [f for f in train_good_files if f.lower().endswith(valid_exts)]
             n_train_total = len(train_good_files)
 
-            # Deterministic split: allocate at least 20 for val_calibration when n >= 38 to support alpha=0.05
-            if n_train_total >= 38:
-                n_val = 20
-                val_files = set(train_good_files[-n_val:])
-            elif n_train_total >= 4:
-                n_val = max(1, int(n_train_total * val_ratio))
-                val_files = set(train_good_files[-n_val:])
-            elif n_train_total >= 2:
-                val_files = {train_good_files[-1]}
+            val_files: set = set()
+            sel_files: set = set()
+            if protocol == "official":
+                pass  # Preserve 100% of official train/good strictly for train
             else:
-                val_files = set(train_good_files)
+                # Deterministic split: allocate at least 20 for val_calibration when n >= 38 to support alpha=0.05
+                if n_train_total >= 38:
+                    n_val = 20
+                elif n_train_total >= 4:
+                    n_val = max(1, int(n_train_total * val_ratio))
+                elif n_train_total >= 2:
+                    n_val = 1
+                else:
+                    n_val = 0
+                if n_val > 0:
+                    val_files = set(train_good_files[-n_val:])
+
+                if protocol in ("5partition", "6partition"):
+                    remaining = [f for f in train_good_files if f not in val_files]
+                    if len(remaining) >= 4:
+                        n_sel = max(1, int(len(remaining) * selection_ratio))
+                        sel_files = set(remaining[-n_sel:])
 
             for p in train_good_files:
                 with Image.open(p) as img:
                     w, h = img.size
                 img_id = os.path.splitext(os.path.basename(p))[0]
-                split_tag = "val_calibration" if p in val_files else "train"
+                if p in val_files:
+                    split_tag = "val_calibration"
+                elif p in sel_files:
+                    split_tag = "val_selection"
+                else:
+                    split_tag = "train"
                 samples.append(ImageSample(
                     image_path=p,
                     mask_path=None,
@@ -112,10 +146,10 @@ class MVTecDataset(BaseAnomalyDataset):
                     width=w,
                     height=h,
                     image_id=f"{category}_{split_tag}_{img_id}",
-                    split_protocol="deterministic_4partition"
+                    split_protocol=proto_tag
                 ))
 
-        # 2. Test images (good + defects) -> split into 'val_tuning' and 'test'
+        # 2. Test images (good + defects)
         test_dir = os.path.join(cat_dir, "test")
         gt_dir = os.path.join(cat_dir, "ground_truth")
 
@@ -131,14 +165,20 @@ class MVTecDataset(BaseAnomalyDataset):
                 is_anomaly = (dtype != "good")
                 n_files = len(img_files)
 
-                # Partition test pool into val_tuning (e.g. 25%) and test (75%)
-                if n_files >= 4 and tuning_ratio > 0.0:
-                    n_tune = max(1, int(n_files * tuning_ratio))
-                    tune_files = set(img_files[:n_tune])
-                elif n_files >= 2 and tuning_ratio > 0.0:
-                    tune_files = {img_files[0]}
-                else:
-                    tune_files = set()
+                tune_files: set = set()
+                audit_files: set = set()
+                if protocol != "official":
+                    if n_files >= 4 and tuning_ratio > 0.0:
+                        n_tune = max(1, int(n_files * tuning_ratio))
+                        tune_files = set(img_files[:n_tune])
+                    elif n_files >= 2 and tuning_ratio > 0.0:
+                        tune_files = {img_files[0]}
+
+                    if protocol == "6partition" and risk_audit_ratio > 0.0:
+                        remaining = [f for f in img_files if f not in tune_files]
+                        if len(remaining) >= 3:
+                            n_audit = max(1, int(n_files * risk_audit_ratio))
+                            audit_files = set(remaining[:n_audit])
 
                 for p in img_files:
                     with Image.open(p) as img:
@@ -153,7 +193,12 @@ class MVTecDataset(BaseAnomalyDataset):
                         if os.path.exists(expected_mask):
                             mask_path = expected_mask
 
-                    split_tag = "val_tuning" if p in tune_files else "test"
+                    if p in tune_files:
+                        split_tag = "val_tuning"
+                    elif p in audit_files:
+                        split_tag = "val_risk_audit"
+                    else:
+                        split_tag = "test"
                     samples.append(ImageSample(
                         image_path=p,
                         mask_path=mask_path,
@@ -164,7 +209,7 @@ class MVTecDataset(BaseAnomalyDataset):
                         width=w,
                         height=h,
                         image_id=f"{category}_{split_tag}_{dtype}_{img_id}",
-                        split_protocol="deterministic_4partition"
+                        split_protocol=proto_tag
                     ))
 
         return samples
