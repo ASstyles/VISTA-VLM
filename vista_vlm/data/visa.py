@@ -29,7 +29,7 @@ logger = setup_logger("vista_vlm.data.visa")
 
 VISA_CATEGORIES = [
     "candle", "capsules", "cashew", "chewinggum", "fryum",
-    "macaroni", "pcb1", "pcb2", "pcb3", "pcb4", "pipe_fryum"
+    "macaroni1", "macaroni2", "pcb1", "pcb2", "pcb3", "pcb4", "pipe_fryum"
 ]
 
 

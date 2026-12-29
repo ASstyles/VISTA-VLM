@@ -60,6 +60,13 @@ class VISTATransform:
                 if m_t.max() <= 1.0 and m_t.max() > 0:
                     m_t = m_t * 255.0
                 mask = Image.fromarray(m_t.cpu().numpy().astype(np.uint8))
+            elif isinstance(mask, Image.Image):
+                # Real datasets such as VisA store anomaly masks as uint8 instance/class IDs
+                # ({0, 1}, {0, 2}, {0, 3}, ...), NOT {0, 255}. TF.to_tensor divides uint8 by 255,
+                # turning IDs 1..50 into 0.0039..0.196 (< 0.2 threshold -> silently all zero!).
+                m_np = np.array(mask)
+                if 0 < int(m_np.max()) < 128:
+                    mask = Image.fromarray(((m_np > 0).astype(np.uint8) * 255))
 
             # Nearest neighbor for segmentation mask to preserve sharp defect boundaries
             mask_resized = TF.resize(mask, self.image_size, interpolation=TF.InterpolationMode.NEAREST)
