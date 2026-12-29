@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vista-vlm"
-version = "7.2.0"
+version = "7.3.0"
 description = "Vision Intelligence through Spatial and Textual Alignment for Industrial Anomaly Detection"
 authors = [
     {name = "VISTA-VLM Research Team"}
@@ -36,7 +36,11 @@ dependencies = [
     "python-multipart>=0.0.9",
     "pyyaml>=6.0",
     "requests>=2.28.0",
-    "tqdm>=4.65.0"
+    "tqdm>=4.65.0",
+    "transformers>=4.40.0",
+    "huggingface-hub>=0.23.0",
+    "safetensors>=0.4.0",
+    "psutil>=5.9.0"
 ]
 
 [project.optional-dependencies]

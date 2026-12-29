@@ -27,7 +27,12 @@ class PatchCore(nn.Module):
         self.coreset_ratio = kwargs.get("coreset_ratio", coreset_sampling_ratio)
         self.k_neighbors = kwargs.get("n_neighbors", k_neighbors)
         self.use_approx_k_center = use_approx_k_center
-        self.encoder = dinov2_vits14(img_size=image_size, out_indices=[4, 8])
+        self.encoder = dinov2_vits14(
+            img_size=image_size,
+            out_indices=[4, 8],
+            pretrained=kwargs.get("pretrained", True),
+            offline_only=kwargs.get("offline_only", False),
+        )
         for p in self.encoder.parameters():
             p.requires_grad = False
         self.encoder.eval()

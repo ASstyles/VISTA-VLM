@@ -53,6 +53,10 @@ class ModelConfig(BaseModel):
     embed_dim: int = 384
     out_indices: List[int] = [4, 8, 12]
     freeze_backbone: bool = True
+    pretrained: bool = True
+    backbone_revision: Optional[str] = "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+    backbone_local_path: Optional[str] = None
+    backbone_offline_only: bool = False
     fusion: FusionConfig = Field(default_factory=FusionConfig)
     decoder: DecoderConfig = Field(default_factory=DecoderConfig)
     scoring: ScoringConfig = Field(default_factory=ScoringConfig)
