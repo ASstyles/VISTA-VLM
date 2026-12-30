@@ -22,20 +22,24 @@ def compute_image_metrics(
     y_true = np.asarray(y_true).astype(int)
     y_scores = np.nan_to_num(np.asarray(y_scores).astype(float), nan=0.0)
 
-    # If only one class present in test set, AUROC cannot be calculated; return 1.0 or fallback
-    if len(np.unique(y_true)) > 1:
+    # Single-class guard: AUROC/AP are mathematically undefined; NEVER fake 1.0!
+    single_class = len(np.unique(y_true)) < 2
+    if not single_class:
         auroc = float(roc_auc_score(y_true, y_scores))
         ap = float(average_precision_score(y_true, y_scores))
     else:
-        auroc = 1.0
-        ap = 1.0
+        auroc = None
+        ap = None
 
     # Determine threshold (either calibrated or optimal F1)
     if threshold is None:
-        precisions, recalls, thresholds = precision_recall_curve(y_true, y_scores)
-        f1_scores = 2 * (precisions * recalls) / (precisions + recalls + 1e-8)
-        best_idx = np.argmax(f1_scores)
-        best_thresh = float(thresholds[best_idx]) if best_idx < len(thresholds) else 0.5
+        if single_class:
+            best_thresh = float(np.median(y_scores)) if len(y_scores) > 0 else 0.5
+        else:
+            precisions, recalls, thresholds = precision_recall_curve(y_true, y_scores)
+            f1_scores = 2 * (precisions * recalls) / (precisions + recalls + 1e-8)
+            best_idx = np.argmax(f1_scores)
+            best_thresh = float(thresholds[best_idx]) if best_idx < len(thresholds) else 0.5
     else:
         best_thresh = float(threshold)
 
@@ -45,12 +49,13 @@ def compute_image_metrics(
     f1 = float(f1_score(y_true, y_pred, zero_division=0))
 
     return {
-        "auroc": round(auroc, 4),
-        "average_precision": round(ap, 4),
+        "auroc": round(auroc, 4) if auroc is not None else None,
+        "average_precision": round(ap, 4) if ap is not None else None,
         "precision": round(p, 4),
         "recall": round(r, 4),
         "f1": round(f1, 4),
         "threshold": round(best_thresh, 4),
+        "single_class_undefined": bool(single_class),
     }
 
 
@@ -77,19 +82,23 @@ def compute_pixel_metrics(
         y_t_eval = y_true_flat
         y_p_eval = y_pred_flat
 
-    if len(np.unique(y_t_eval)) > 1:
+    single_class = len(np.unique(y_t_eval)) < 2
+    if not single_class:
         pix_auroc = float(roc_auc_score(y_t_eval, y_p_eval))
         pix_ap = float(average_precision_score(y_t_eval, y_p_eval))
     else:
-        pix_auroc = 1.0
-        pix_ap = 1.0
+        pix_auroc = None
+        pix_ap = None
 
     # Determine evaluation threshold (calibrated or optimal F1)
     if threshold is None:
-        precisions, recalls, thresholds = precision_recall_curve(y_t_eval, y_p_eval)
-        f1_scores = 2 * (precisions * recalls) / (precisions + recalls + 1e-8)
-        best_idx = np.argmax(f1_scores)
-        eval_thresh = float(thresholds[best_idx]) if best_idx < len(thresholds) else float(np.median(y_p_eval))
+        if single_class:
+            eval_thresh = float(np.median(y_p_eval)) if len(y_p_eval) > 0 else 0.5
+        else:
+            precisions, recalls, thresholds = precision_recall_curve(y_t_eval, y_p_eval)
+            f1_scores = 2 * (precisions * recalls) / (precisions + recalls + 1e-8)
+            best_idx = np.argmax(f1_scores)
+            eval_thresh = float(thresholds[best_idx]) if best_idx < len(thresholds) else float(np.median(y_p_eval))
     else:
         eval_thresh = float(threshold)
 
@@ -97,8 +106,8 @@ def compute_pixel_metrics(
 
     intersection = np.sum(pred_bin * y_true_flat)
     union = np.sum(pred_bin) + np.sum(y_true_flat) - intersection
-    iou = float(intersection / (union + 1e-8))
-    dice = float((2.0 * intersection) / (np.sum(pred_bin) + np.sum(y_true_flat) + 1e-8))
+    iou = float(intersection / (union + 1e-8)) if union > 0 else None
+    dice = float((2.0 * intersection) / (np.sum(pred_bin) + np.sum(y_true_flat) + 1e-8)) if (np.sum(pred_bin) + np.sum(y_true_flat)) > 0 else None
 
     # Validate map spatial variation to detect degenerate constant scalar predictions
     val_info = check_spatial_map_validity(y_pred_maps)
@@ -109,11 +118,13 @@ def compute_pixel_metrics(
     defect_strat = compute_defect_size_metrics(y_true_masks, y_pred_maps, threshold=eval_thresh)
 
     return {
-        "pixel_auroc": round(pix_auroc, 4),
-        "pixel_ap": round(pix_ap, 4),
-        "aupro": round(aupro, 4),
-        "iou": round(iou, 4),
-        "dice": round(dice, 4),
+        "pixel_auroc": round(pix_auroc, 4) if pix_auroc is not None else None,
+        "pixel_ap": round(pix_ap, 4) if pix_ap is not None else None,
+        "aupro": round(aupro, 4) if aupro is not None else None,
+        "iou": round(iou, 4) if iou is not None else None,
+        "dice": round(dice, 4) if dice is not None else None,
+        "threshold": round(eval_thresh, 4),
+        "single_class_undefined": bool(single_class),
         "is_constant_map": is_degenerate,
         "spatial_variance": val_info.get("mean_spatial_std", 0.0),
         "defect_size_stratification": defect_strat,
@@ -185,7 +196,7 @@ def compute_aupro_score(y_true_masks: np.ndarray, y_pred_maps: np.ndarray, max_f
             region_score_arrays.append(reg_scores)
 
     if not region_score_arrays:
-        return 1.0
+        return None  # Undefined when no ground-truth defect regions exist (do NOT fake 1.0!)
 
     normal_scores = maps_scaled[y_true_masks == 0]
     total_normal_pix = float(len(normal_scores)) + 1e-8
@@ -303,6 +314,28 @@ def compute_reliability_metrics(
     }
 
 
+def _compute_boundary_f1(gt_bin: np.ndarray, pred_bin: np.ndarray, tolerance_px: int = 2) -> Optional[float]:
+    """Computes boundary F1 score between binary mask edges within tolerance_px."""
+    import cv2
+    gt_u8 = (gt_bin > 0).astype(np.uint8)
+    pr_u8 = (pred_bin > 0).astype(np.uint8)
+    if gt_u8.sum() == 0 and pr_u8.sum() == 0:
+        return None
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    gt_edge = (gt_u8 - cv2.erode(gt_u8, kernel, iterations=1)) > 0
+    pr_edge = (pr_u8 - cv2.erode(pr_u8, kernel, iterations=1)) > 0
+    if not gt_edge.any() or not pr_edge.any():
+        return 0.0
+    dil = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * tolerance_px + 1, 2 * tolerance_px + 1))
+    gt_dil = cv2.dilate(gt_edge.astype(np.uint8), dil) > 0
+    pr_dil = cv2.dilate(pr_edge.astype(np.uint8), dil) > 0
+    prec = float(np.count_nonzero(pr_edge & gt_dil)) / float(np.count_nonzero(pr_edge))
+    rec = float(np.count_nonzero(gt_edge & pr_dil)) / float(np.count_nonzero(gt_edge))
+    if prec + rec <= 1e-8:
+        return 0.0
+    return float(2.0 * prec * rec / (prec + rec))
+
+
 def compute_defect_size_metrics(
     y_true_masks: np.ndarray,
     y_pred_maps: np.ndarray,
@@ -310,27 +343,39 @@ def compute_defect_size_metrics(
     min_overlap: float = 0.10
 ) -> Dict[str, Dict[str, Any]]:
     """
-    Evaluates localization sensitivity stratified by defect area (Phase 5.3):
+    Evaluates localization sensitivity stratified by defect area (V8.0):
     - Tiny defects:   < 0.1% of image area (< 0.001)
     - Small defects:  0.1% - 1.0% of image area (0.001 - 0.01)
     - Medium defects: 1.0% - 5.0% of image area (0.01 - 0.05)
     - Large defects:  > 5.0% of image area (> 0.05)
+
+    Reports independent region count, detection recall (any overlap > 0),
+    localization recall (overlap >= min_overlap), IoU, Dice, false-positive regions,
+    missed regions, and boundary F1. Returns None (NOT 1.0) for empty bins.
     """
-    bins = {
-        "tiny (<0.1%)": {"count": 0, "detected": 0, "overlaps": []},
-        "small (0.1-1%)": {"count": 0, "detected": 0, "overlaps": []},
-        "medium (1-5%)": {"count": 0, "detected": 0, "overlaps": []},
-        "large (>5%)": {"count": 0, "detected": 0, "overlaps": []},
+    bins: Dict[str, Dict[str, Any]] = {
+        "tiny (<0.1%)": {"count": 0, "det_any": 0, "det_loc": 0, "overlaps": [], "ious": [], "dices": [], "bf1s": [], "missed": 0},
+        "small (0.1-1%)": {"count": 0, "det_any": 0, "det_loc": 0, "overlaps": [], "ious": [], "dices": [], "bf1s": [], "missed": 0},
+        "medium (1-5%)": {"count": 0, "det_any": 0, "det_loc": 0, "overlaps": [], "ious": [], "dices": [], "bf1s": [], "missed": 0},
+        "large (>5%)": {"count": 0, "det_any": 0, "det_loc": 0, "overlaps": [], "ious": [], "dices": [], "bf1s": [], "missed": 0},
     }
+    total_fp_regions = 0
 
     N = len(y_true_masks)
     for i in range(N):
-        gt = y_true_masks[i]
+        gt = (y_true_masks[i] > 0.5).astype(np.uint8)
+        pred_bin = (y_pred_maps[i] > threshold).astype(np.uint8)
+        total_pixels = float(gt.shape[0] * gt.shape[1])
+
+        # Count predicted connected components with zero GT overlap (false-positive regions)
+        labeled_pred, num_pred = label(pred_bin)
+        for p_id in range(1, num_pred + 1):
+            p_reg = (labeled_pred == p_id)
+            if not np.any(gt[p_reg]):
+                total_fp_regions += 1
+
         if gt.sum() == 0:
             continue
-        total_pixels = float(gt.shape[0] * gt.shape[1])
-        pred_map = y_pred_maps[i]
-        pred_bin = (pred_map > threshold).astype(int)
 
         labeled_gt, num_reg = label(gt)
         for r_id in range(1, num_reg + 1):
@@ -347,23 +392,53 @@ def compute_defect_size_metrics(
             else:
                 bin_key = "large (>5%)"
 
-            overlap = float(np.count_nonzero(pred_bin[reg])) / max(1.0, reg_area)
-            bins[bin_key]["count"] += 1
-            bins[bin_key]["overlaps"].append(overlap)
-            if overlap >= min_overlap:
-                bins[bin_key]["detected"] += 1
+            overlap_px = float(np.count_nonzero(pred_bin[reg]))
+            overlap_rec = overlap_px / max(1.0, reg_area)
 
-    summary = {}
+            # Union of GT region with overlapping predicted components for region IoU/Dice
+            hit_pred_ids = np.unique(labeled_pred[reg])
+            hit_pred_ids = hit_pred_ids[hit_pred_ids > 0]
+            if len(hit_pred_ids) > 0:
+                matched_pred = np.isin(labeled_pred, hit_pred_ids)
+                pred_area = float(matched_pred.sum())
+                inter = float(np.count_nonzero(reg & matched_pred))
+                union = reg_area + pred_area - inter
+                r_iou = inter / max(1.0, union)
+                r_dice = (2.0 * inter) / max(1.0, reg_area + pred_area)
+                bf1 = _compute_boundary_f1(reg, matched_pred)
+            else:
+                r_iou = 0.0
+                r_dice = 0.0
+                bf1 = 0.0
+
+            b = bins[bin_key]
+            b["count"] += 1
+            b["overlaps"].append(overlap_rec)
+            b["ious"].append(r_iou)
+            b["dices"].append(r_dice)
+            if bf1 is not None:
+                b["bf1s"].append(bf1)
+            if overlap_px > 0:
+                b["det_any"] += 1
+            if overlap_rec >= min_overlap:
+                b["det_loc"] += 1
+            else:
+                b["missed"] += 1
+
+    summary: Dict[str, Dict[str, Any]] = {}
     for k, v in bins.items():
         cnt = v["count"]
-        det = v["detected"]
-        rec = float(det / cnt) if cnt > 0 else 1.0
-        m_pro = float(np.mean(v["overlaps"])) if cnt > 0 else 1.0
         summary[k] = {
             "region_count": cnt,
-            "detected_count": det,
-            "recall": round(rec, 4),
-            "mean_overlap": round(m_pro, 4)
+            "detected_count": v["det_loc"],
+            "missed_regions": v["missed"],
+            "detection_recall": round(float(v["det_any"] / cnt), 4) if cnt > 0 else None,
+            "recall": round(float(v["det_loc"] / cnt), 4) if cnt > 0 else None,
+            "mean_overlap": round(float(np.mean(v["overlaps"])), 4) if cnt > 0 else None,
+            "iou": round(float(np.mean(v["ious"])), 4) if cnt > 0 else None,
+            "dice": round(float(np.mean(v["dices"])), 4) if cnt > 0 else None,
+            "boundary_f1": round(float(np.mean(v["bf1s"])), 4) if v["bf1s"] else None,
+            "false_positive_regions_global": total_fp_regions,
         }
     return summary
 

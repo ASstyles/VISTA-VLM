@@ -1,53 +1,59 @@
-# VISTA-VLM V7.3 Model Card
+# VISTA-VLM V8.0 Model Card
 
-**Document ID:** `V7_3-DOC-CRD-001`  
-**Version:** 7.3.0  
+**Document ID:** `V8_0-DOC-CRD-001`  
+**Version:** 8.0.0  
 **Status:** RESEARCH DEVELOPMENT (NOT INDUSTRIALLY CERTIFIED)  
-**Date:** 2026-12-29  
+**Date:** 2026-12-30  
 
 ---
 
 ## Model Details
-- **Model Name**: VISTA-VLM (Vision Intelligence through Spatial and Textual Alignment)
-- **Version**: 7.3.0
-- **Model Type**: Industrial Visual Anomaly Detection, Dense Spatial Localization, and Risk-Constrained Selective Inspection System
-- **Primary Visual Backbone**: Official **pretrained DINOv2 ViT-S/14** (`facebook/dinov2-small`, pinned revision `ed25f3a31f01632728cabb09d1542f84ab7b0056`, `model.safetensors` SHA-256 `ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1`, `22,056,576` parameters, `518 × 518` resolution, `37 × 37` patch grid, 384 dim, blocks 4, 8, 12, SDPA attention, `trust_remote_code=False`).
-  - Defaults to `pretrained=True` with **no silent random fallback**. Missing/corrupted checkpoints raise `PretrainedWeightsError`.
-  - Random initialization (`pretrained=False`) is restricted strictly to isolated unit tests and tagged `uninitialized_random_test_only`.
-  - _Historical note_: V7.0–V7.2 artifacts used an uninitialized random frozen ViT stub (`uninitialized_random_frozen_stub`). Do not compare V7.3 pretrained features to V7.0–V7.2 without marking the backbone difference.
-- **Spatial Memory Guide**: Nominal Memory Bank (`M = 1,500` prototypes via Approximate Greedy k-Center, `k = 3`, reference-calibrated residual fusion `w_mem = 0.65`).
-- **Unified Image Scoring**: Shared `compute_image_anomaly_score()` used identically across training, validation, conformal calibration, and inference (`w_mem=0.40`, `w_spatial=0.30`, `w_head=0.30`, `top_k_ratio=0.005`).
-- **Trainable Components**: Global-Local FiLM fusion, progressive SE-attention segmentation decoder with lateral skips, deep supervision heads, and global classification head. Optional partial backbone unfreezing supported via `unfreeze_last_n_blocks` and differential `backbone_lr`.
-- **Training Engine**: Centralized `vista_vlm/training/trainer.py` (`VISTATrainer`) with memory-first initialization, gradient accumulation (`grad_accum_steps`), cosine/step/plateau LR scheduling, gradient clipping, early stopping, and best-checkpoint restoration strictly from disjoint `val_selection`.
-- **Language Verifier**: Frozen CLIP ViT-B/16 ROI crop interpretation (cached prompt ensembles).
-- **License**: MIT License (code only; pretrained weights follow Meta's Apache-2.0 DINOv2 license and public datasets carry separate non-commercial research licenses).
+
+- **Model Name:** VISTA-VLM (Vision Intelligence through Spatial and Textual Alignment)
+- **Version:** 8.0.0
+- **Architecture Overview:** Three cleanly separated, independently evaluated model tracks (`vista_vlm/models/tracks.py`):
+  1. **Track A — `VISTA-Memory` (`VISTAMemoryDetector`)**: Non-parametric industrial anomaly detector using official pretrained DINOv2 ViT-S/14 (`facebook/dinov2-small`), multi-layer L2-normalized patch features (`[4, 8, 12]`), approximate greedy k-center coreset (`4,000` patches), mean `3-NN` GEMM search, Gaussian smoothing (`σ=2.5`), and optional 2×2 overlapping high-resolution tiling.
+  2. **Track B — `VISTA-Full` (`VISTAFullDetector`)**: Complete learned anomaly architecture wrapping frozen (or last-2-blocks fine-tuned) DINOv2 ViT-S/14, Global-Local FiLM fusion, progressive SE-attention segmentation decoder with lateral skips, optional `HighResRGBSkipEncoder` (`H/2` RGB edge/texture skips), learnable sigmoid memory residual gate (initialized `0.50`), trainable global anomaly head (`scoring_mode="hybrid"`), and neural-vs-memory disagreement uncertainty estimation.
+  3. **Track C — `VISTA-Verify` (`VISTAVerifySubsystem`)**: Optional, strictly advisory vision-language verification using official pretrained CLIP ViT-B/16 (`openai/clip-vit-base-patch16`) with multi-template normalized prompt ensembles (`ensemble_winclip_v8`, selected strictly on `val_select`).
+- **Pretrained Foundation Checkpoints (SHA-256 Verified, No Silent Random Fallback):**
+  - `facebook/dinov2-small` — rev `ed25f3a31f01632728cabb09d1542f84ab7b0056`, `model.safetensors` SHA-256 `ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1` (`22M` params, Apache-2.0).
+  - `openai/clip-vit-base-patch16` — rev `57c216476eefef5ab752ec549e440a49ae4ae5f3`, `pytorch_model.bin` SHA-256 `ec89c7b09c749a60aae3c9cd910516f24b58214a7df060b48962d14c469cfbf0` (MIT/OpenAI).
+- **License:** MIT License (code only; pretrained weights and public datasets follow their respective licenses).
+
+---
+
+## Real-Data Evaluation Summary (VisA Official 12-Category, Leakage-Free 5-Partition Protocol)
+
+> **Historical Exposure Notice:** All 12 VisA categories were previously reported in V7.4 (`candle`, `capsules`, `pcb1` were used for V7.4 ablation selection). V8.0 isolates selection (`val_select`), calibration (`val_calibration`), threshold tuning (`val_tuning`), and final testing (`test`) via `SplitGuard`, but these categories remain re-evaluated historical public benchmark evidence rather than untouched blind external holdouts.
+
+| Model | Image AUROC | Pixel AUROC | AUPRO | IoU | Dice | FAR |
+|---|---:|---:|---:|---:|---:|---:|
+| **VISTA-Memory V8.0 (Track A)** | **0.9538** | **0.9842** | **0.9372** | **0.3226** | **0.4734** | **5.68%** |
+| PatchCore (fair baseline) | 0.9422 | 0.9606 | 0.8856 | 0.2996 | 0.4499 | 5.77% |
+| PaDiM (fair baseline) | 0.7487 | 0.9369 | 0.7157 | 0.1039 | 0.1764 | 50.08% |
+
+- **5-Seed Coreset Stability (Track A, NOT full neural training seeds):** Image AUROC `0.9557 ± 0.0018`, Pixel AUROC `0.9842 ± 0.0008`, AUPRO `0.9378 ± 0.0031`, IoU `0.3229 ± 0.0018`, Dice `0.4732 ± 0.0021`.
+- **Track B (`VISTA-Full`, real full `visa/candle` test set):** `frozen_no_skip` (`0.9534` Img / `0.9927` Pix / `0.9765` AUPRO / `0.1852` IoU), `frozen_highres_skip` (`0.9510` / `0.9927` / `0.9768` / `0.1837` IoU), `finetune_last2_highres_skip` (`0.9531` / `0.9929` / `0.9772` / `0.1644` IoU).
+- **Track C (`VISTA-Verify`, CLIP ViT-B/16 prompt ensemble selected on `val_select`):** `ensemble_winclip_v8` achieved `0.7103` (`val_select`) / `0.7096` (`test`) macro zero-shot AUROC (vs `0.5096`–`0.6674` single templates). Strictly advisory; raw cosine similarities are **not** calibrated probabilities.
+- **High-Resolution Tiling Study (`val_select`, 4 cats):** `hybrid_global_tiled` boosted tiny-defect (`<0.1%`) recall from `50.67%` → `63.90%` and macro IoU from `0.3572` → `0.3952`.
+- **RTX 2050 Inference (50 warmup / 200 measured):** Track A pre-cast FP16 `sdpa_precast_fp16_cs4000` achieved **41.73 ms P50 / 69.52 ms P95 (21.72 FPS, 247.26 MB VRAM)** — clearing `<100 ms` P95. Track B achieved `104.75–162.43 ms` P50 / `166.09–166.20 ms` P95.
 
 ---
 
 ## Intended Use & Safety Classification
-- **Classification**: **Non-Safety-Related Advisory Quality Inspection Software**.
-- **Certification Status**: No Safety Integrity Level (SIL under IEC 61508) or Performance Level (PL under ISO 13849-1) is claimed or implied.
-- **Prohibited Use**: Must never serve as a primary safety interlock, emergency-stop mechanism, or human-hazard protective guard.
-- **Fail-Closed Operational States**:
-  - `NORMAL` → `ACCEPT`
-  - `ANOMALY_DETECTED` → `REJECT`
-  - `UNCERTAIN` → `HUMAN_REVIEW`
-  - `OOD` → `QUARANTINE`
-  - `IMAGE_QUALITY_FAILURE` → `HOLD`
-  - `NO_VALID_OPERATING_POINT` / `INSUFFICIENT_DATA` → `HUMAN_REVIEW_REQUIRED` → `HUMAN_REVIEW`
+
+- **Classification:** Non-safety-related **advisory** quality inspection software (`RESTRICTED_ADVISORY_ONLY`).
+- **Certification Status:** No SIL (IEC 61508) or PL (ISO 13849-1) certification is claimed or implied.
+- **Prohibited Use:** Never use as a safety interlock, emergency-stop mechanism, or personnel protection guard.
+- **Fail-Closed Dispositions:** `ACCEPT`, `REJECT`, `HOLD`, `QUARANTINE`, `HUMAN_REVIEW`.
 
 ---
 
-## Statistical Reliability & Limitations
-- **Conformal Calibration**: Finite-sample Split Conformal Prediction (`k = ceil((n+1)(1-alpha))`) rejecting insufficient `n` with `InsufficientSampleSizeError`, plus SHA-256 verification on load.
-- **OOD Detection**: Ledoit-Wolf shrinkage covariance Mahalanobis distance with fail-closed rejection on uncalibrated categories.
-- **Selective Prediction (V7.2)**: Actively enforces `target_risk` and `min_coverage` without silent relaxation. Returns `NO_VALID_OPERATING_POINT` when infeasible. Requires at least **299 zero-failure accepted defective samples** (`N_def_accepted >= 299`) on an independent real-data audit partition for the exact one-sided 95% Clopper-Pearson upper bound to fall below 1%.
-- **Hardware Latency Note**: Warm CPU P50/P95 at `518 × 518` is ~787–914 ms (above the 100 ms pilot target). GPU/TensorRT or optimized runtime hardware is required for Gate E.
+## Known Limitations
 
----
+1. **Tiny-defect segmentation gap:** Across all 12 VisA test categories, `3,229` tiny defect regions (`<0.1%` area) accounted for `84.5%` of all defect regions (`46.90%` det recall, `0.0233` mean region IoU vs `100%` recall / `0.6312` IoU on large defects `>5%`).
+2. **Dataset coverage:** Only VisA (`CC BY 4.0`) is mounted and verified locally. MVTec AD, BTAD, and MPDD remain unacquired (`Gate B: PARTIAL`).
+3. **Selective-risk sample size:** Exact one-sided 95% Clopper-Pearson upper bound `<1%` false-pass risk requires `>=299` independent zero-failure accepted defects per category; VisA's per-category test counts cannot certify this (`Gate D: FAIL`).
+4. **No physical industrial pilot:** Site integration and shadow-mode validation have not been executed (`Gate F: BLOCKED`).
 
-## Authoritative Qualification Gates
-Qualification gates are **NOT** manually duplicated in this model card. Always consult the machine-generated source of truth:
-- [`reports/V7_2_RELEASE_GATE_MATRIX.md`](../reports/V7_2_RELEASE_GATE_MATRIX.md)
-- [`reports/V7_2_QUALIFICATION_REPORT.md`](../reports/V7_2_QUALIFICATION_REPORT.md)
-- [`reports/v7_qualification/v7_2_qualification_report.json`](../reports/v7_qualification/v7_2_qualification_report.json)
+See authoritative machine-generated reports under [`reports/V8_0_RELEASE_GATE_MATRIX.md`](../reports/V8_0_RELEASE_GATE_MATRIX.md) and [`reports/V8_0_REAL_DATA_QUALIFICATION.md`](../reports/V8_0_REAL_DATA_QUALIFICATION.md).

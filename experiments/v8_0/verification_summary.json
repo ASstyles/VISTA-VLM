@@ -1,0 +1,10 @@
+{
+  "vista_version": "8.0.0",
+  "ruff_check": "PASS (0 errors across repository)",
+  "pytest_suite": "PASS (190/190 tests passed across unit, packaging, API, mask integrity, leakage, tracks, CLIP, DINOv2)",
+  "frontend_tsc_and_build": "PASS (tsc --noEmit 0 errors; vite build 5.38s)",
+  "wheel_and_sdist_build": "PASS (dist/vista_vlm-8.0.0-py3-none-any.whl & vista_vlm-8.0.0.tar.gz)",
+  "docker_build_local": "BLOCKED (docker CLI not installed on this Windows host; configured in .github/workflows/ci.yml)",
+  "gate_a_status": "PASS",
+  "gate_a_evidence": "Ruff 0 errors, 190/190 pytest passed (incl. leakage/tracks/API/mask/CLIP/DINOv2), Studio tsc & vite build clean, 8.0.0 wheel/sdist built. (Local Docker build skipped: docker CLI absent.)"
+}

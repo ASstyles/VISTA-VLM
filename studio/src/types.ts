@@ -63,6 +63,7 @@ export interface InspectionResponse {
   mask_base64?: string | null;
   execution_time_ms?: number;
   model_version?: string;
+  model_track?: string;
   backbone_weights_status?: string;
   clip_verification_status?: string;
   device?: string;
@@ -80,6 +81,20 @@ export interface HealthResponse {
   models_loaded: boolean;
   model_state: string;
   calibrated_categories: string[];
+  safety_scope: string;
+}
+
+export interface VerifyResponse {
+  verification_status: string;
+  advisory_only: boolean;
+  metric_type: string;
+  category: string;
+  top_label: string | null;
+  top_similarity: number | null;
+  similarity_margin: number | null;
+  is_ambiguous: boolean;
+  rankings: Array<{ label: string; cosine_similarity: number; prompt: string }>;
+  clip_weights_status: string;
   safety_scope: string;
 }
 

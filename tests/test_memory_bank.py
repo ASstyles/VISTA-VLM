@@ -112,7 +112,8 @@ def test_memory_bank_state_dict_roundtrip():
     mem1.fit(torch.randn(150, 32), category="leather")
 
     state = mem1.state_dict()
-    assert state["version"] in ("6.0.0", "7.0.0", "7.1.0", "7.2.0", "7.3.0", "7.4.0")
+    import vista_vlm
+    assert state["version"] in ("6.0.0", "7.0.0", "7.1.0", "7.2.0", "7.3.0", "7.4.0", vista_vlm.__version__)
     assert state["sha256"] == mem1.sha256
 
     mem2 = NominalMemoryBank()

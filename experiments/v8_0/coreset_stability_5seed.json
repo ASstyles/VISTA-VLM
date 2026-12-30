@@ -1,0 +1,80 @@
+{
+  "stability_type": "coreset_sampling_stability_only",
+  "note": "Measures sensitivity to coreset k-center random initialization/subsampling across 5 seeds. NOT 5 independent full neural network training runs.",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "config_name": "b4812_cs4000_s2.5_3nn_mean_max_f1",
+  "per_seed_macro": {
+    "42": {
+      "image_auroc": 0.9538,
+      "pixel_auroc": 0.984,
+      "aupro": 0.9372,
+      "iou": 0.3226,
+      "dice": 0.4734,
+      "far": 0.0568
+    },
+    "43": {
+      "image_auroc": 0.9566,
+      "pixel_auroc": 0.9832,
+      "aupro": 0.9352,
+      "iou": 0.3205,
+      "dice": 0.4708,
+      "far": 0.0498
+    },
+    "44": {
+      "image_auroc": 0.9569,
+      "pixel_auroc": 0.9855,
+      "aupro": 0.9411,
+      "iou": 0.3254,
+      "dice": 0.4762,
+      "far": 0.0568
+    },
+    "45": {
+      "image_auroc": 0.9538,
+      "pixel_auroc": 0.9842,
+      "aupro": 0.9346,
+      "iou": 0.3236,
+      "dice": 0.4738,
+      "far": 0.0567
+    },
+    "46": {
+      "image_auroc": 0.9575,
+      "pixel_auroc": 0.9839,
+      "aupro": 0.9411,
+      "iou": 0.3224,
+      "dice": 0.4716,
+      "far": 0.0568
+    }
+  },
+  "aggregate": {
+    "image_auroc": {
+      "mean": 0.9557,
+      "std": 0.0018
+    },
+    "pixel_auroc": {
+      "mean": 0.9842,
+      "std": 0.0008
+    },
+    "aupro": {
+      "mean": 0.9378,
+      "std": 0.0031
+    },
+    "iou": {
+      "mean": 0.3229,
+      "std": 0.0018
+    },
+    "dice": {
+      "mean": 0.4732,
+      "std": 0.0021
+    },
+    "far": {
+      "mean": 0.0554,
+      "std": 0.0031
+    }
+  }
+}

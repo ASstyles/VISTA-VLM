@@ -64,7 +64,8 @@ class InspectionResponse(BaseModel):
     heatmap_base64: Optional[str] = None
     mask_base64: Optional[str] = None
     execution_time_ms: float
-    model_version: str = "7.4.0"
+    model_version: str = "8.0.0"
+    model_track: str = "VISTA-Full"
     backbone_weights_status: str = "unknown"
     clip_verification_status: str = "unknown"
     device: str = "cpu"
@@ -82,7 +83,7 @@ class BatchInspectionResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
-    system_version: str = "7.4.0"
+    system_version: str = "8.0.0"
     device: str
     backbone: str
     backbone_weights_status: str = "unknown"
@@ -93,8 +94,10 @@ class HealthResponse(BaseModel):
     safety_scope: str = "advisory_only_not_sil_or_pl_certified"
 
 class ModelInfoResponse(BaseModel):
-    version: str = "7.4.0"
+    version: str = "8.0.0"
     architecture: str
+    available_tracks: List[str] = Field(default_factory=lambda: ["VISTA-Memory", "VISTA-Full", "VISTA-Verify"])
+    active_track: str = "VISTA-Full"
     backbone: str
     backbone_weights_status: str = "unknown"
     backbone_model_id: str = "unknown"
@@ -108,6 +111,20 @@ class ModelInfoResponse(BaseModel):
     language_verifier_status: str = "unknown"
     calibration_method: str
     supported_categories: List[str]
+    safety_scope: str = "advisory_only_not_sil_or_pl_certified"
+
+
+class VerifyResponse(BaseModel):
+    verification_status: str
+    advisory_only: bool = True
+    metric_type: str = "cosine_similarity_not_probability"
+    category: str
+    top_label: Optional[str] = None
+    top_similarity: Optional[float] = None
+    similarity_margin: Optional[float] = None
+    is_ambiguous: bool = True
+    rankings: List[dict] = Field(default_factory=list)
+    clip_weights_status: str = "unknown"
     safety_scope: str = "advisory_only_not_sil_or_pl_certified"
 
 class FeedbackRequest(BaseModel):

@@ -34,7 +34,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 from vista_vlm.utils.provenance import REQUIRED_PROVENANCE_FIELDS
 
-REPORTING_PIPELINE_VERSION = "7.4.0"
+REPORTING_PIPELINE_VERSION = "8.0.0"
 
 README_START_MARKER = "<!-- AUTO-GENERATED-GATES:START -->"
 README_END_MARKER = "<!-- AUTO-GENERATED-GATES:END -->"
@@ -252,10 +252,18 @@ def compute_paired_model_comparison(
         mb = cdata.get(model_b)
         if not ma or not mb:
             continue
-        da = float(ma["image_level"]["auroc"]) - float(mb["image_level"]["auroc"])
+        da = None if (ma["image_level"]["auroc"] is None or mb["image_level"]["auroc"] is None) else float(ma["image_level"]["auroc"]) - float(mb["image_level"]["auroc"])
+        if da is None:
+            continue
         cat_deltas_img[cname] = round(da, 4)
-        cat_deltas_pix[cname] = round(float(ma["pixel_level"]["pixel_auroc"]) - float(mb["pixel_level"]["pixel_auroc"]), 4)
-        cat_deltas_iou[cname] = round(float(ma["pixel_level"]["iou"]) - float(mb["pixel_level"]["iou"]), 4)
+        pa = ma["pixel_level"]["pixel_auroc"]
+        pb = mb["pixel_level"]["pixel_auroc"]
+        if pa is not None and pb is not None:
+            cat_deltas_pix[cname] = round(float(pa) - float(pb), 4)
+        ia = ma["pixel_level"]["iou"]
+        ib = mb["pixel_level"]["iou"]
+        if ia is not None and ib is not None:
+            cat_deltas_iou[cname] = round(float(ia) - float(ib), 4)
 
         ra = ma.get("raw_scores", {})
         rb = mb.get("raw_scores", {})
@@ -315,8 +323,8 @@ def compute_paired_model_comparison(
         "model_b": model_b,
         "n_categories": len(vals),
         "macro_image_auroc_delta": round(float(np.mean(vals)), 4),
-        "macro_pixel_auroc_delta": round(float(np.mean(list(cat_deltas_pix.values()))), 4),
-        "macro_iou_delta": round(float(np.mean(list(cat_deltas_iou.values()))), 4),
+        "macro_pixel_auroc_delta": round(float(np.mean(list(cat_deltas_pix.values()))), 4) if cat_deltas_pix else None,
+        "macro_iou_delta": round(float(np.mean(list(cat_deltas_iou.values()))), 4) if cat_deltas_iou else None,
         "win_tie_loss_image_auroc": {"wins": wins, "ties": ties, "losses": losses},
         "wilcoxon_p_value_image_auroc": wilcoxon_p,
         "paired_stratified_bootstrap_delta_ci": boot_ci,
@@ -472,12 +480,18 @@ def recompute_macro_and_stats(
             m = cdata.get(mn)
             if not m:
                 continue
-            img_a.append(float(m["image_level"]["auroc"]))
-            pix_a.append(float(m["pixel_level"]["pixel_auroc"]))
-            aupro_a.append(float(m["pixel_level"]["aupro"]))
-            iou_a.append(float(m["pixel_level"]["iou"]))
-            dice_a.append(float(m["pixel_level"]["dice"]))
-            far_a.append(float(m["reliability"]["empirical_false_alarm_rate"]))
+            if m["image_level"].get("auroc") is not None:
+                img_a.append(float(m["image_level"]["auroc"]))
+            if m["pixel_level"].get("pixel_auroc") is not None:
+                pix_a.append(float(m["pixel_level"]["pixel_auroc"]))
+            if m["pixel_level"].get("aupro") is not None:
+                aupro_a.append(float(m["pixel_level"]["aupro"]))
+            if m["pixel_level"].get("iou") is not None:
+                iou_a.append(float(m["pixel_level"]["iou"]))
+            if m["pixel_level"].get("dice") is not None:
+                dice_a.append(float(m["pixel_level"]["dice"]))
+            if m["reliability"].get("empirical_false_alarm_rate") is not None:
+                far_a.append(float(m["reliability"]["empirical_false_alarm_rate"]))
             raw = m.get("raw_scores", {})
             if raw.get("y_true") and raw.get("y_scores"):
                 per_cat_raw[cname] = {"y_true": raw["y_true"], "y_scores": raw["y_scores"]}
@@ -497,9 +511,9 @@ def recompute_macro_and_stats(
             )
             pooled_diag[mn] = compute_pooled_metrics_explicit(per_cat_raw)
 
-    # Pairwise comparisons against primary VISTA model (if present)
+    # Pairwise comparisons against primary VISTA model (Track A VISTA-Memory or VISTA-VLM)
     paired_comparisons: Dict[str, Any] = {}
-    primary = next((m for m in model_names if m.startswith("VISTA-VLM")), None)
+    primary = next((m for m in model_names if m.startswith("VISTA-Memory") or m.startswith("VISTA-VLM") or m.startswith("VISTA-")), None)
     if primary:
         for other in model_names:
             if other == primary:

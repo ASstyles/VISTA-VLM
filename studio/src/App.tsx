@@ -8,6 +8,8 @@ import { BenchmarkCenter } from './components/BenchmarkCenter';
 import { InspectionResponse, InspectionStatus } from './types';
 import { ShieldCheck, Cpu, Terminal, FileCode2 } from 'lucide-react';
 
+const API_BASE_URL = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || 'http://localhost:8000';
+
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('inspection');
   const [selectedCategory, setSelectedCategory] = useState<string>('bottle');
@@ -17,7 +19,7 @@ export const App: React.FC = () => {
 
   // Check backend health on mount
   useEffect(() => {
-    fetch('http://localhost:8000/health')
+    fetch(`${API_BASE_URL}/health`)
       .then((res) => {
         if (res.ok) setSystemHealthy(true);
         else setSystemHealthy(false);
@@ -36,7 +38,7 @@ export const App: React.FC = () => {
       formData.append('file', file);
       formData.append('category', category);
 
-      const res = await fetch('http://localhost:8000/inspect', {
+      const res = await fetch(`${API_BASE_URL}/inspect`, {
         method: 'POST',
         body: formData,
       });
@@ -109,7 +111,7 @@ export const App: React.FC = () => {
           review_reason: 'Backend API unreachable. Simulated preview only — never use for inspection decisions.'
         },
         execution_time_ms: 0,
-        model_version: '7.4.0-offline-demo',
+        model_version: '8.0.0-offline-demo',
         backbone_weights_status: 'unavailable',
         clip_verification_status: 'unavailable',
         device: 'none',
@@ -131,7 +133,7 @@ export const App: React.FC = () => {
     correct_defect_type?: string;
   }) => {
     try {
-      await fetch('http://localhost:8000/feedback', {
+      await fetch(`${API_BASE_URL}/feedback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fb)

@@ -1,0 +1,42 @@
+{
+  "categories": [
+    "candle",
+    "capsules",
+    "cashew",
+    "pcb1"
+  ],
+  "split_used": "val_select",
+  "strategies": {
+    "global_518": {
+      "img_auroc": 0.9301,
+      "pix_auroc": 0.9899,
+      "aupro": 0.9576,
+      "iou": 0.3572,
+      "dice": 0.523,
+      "tiny_recall": 0.5067,
+      "tiny_iou": 0.0679
+    },
+    "tiled_2x2_518": {
+      "img_auroc": 0.938,
+      "pix_auroc": 0.9908,
+      "aupro": 0.9636,
+      "iou": 0.3955,
+      "dice": 0.5638,
+      "tiny_recall": 0.6271,
+      "tiny_iou": 0.1124
+    },
+    "hybrid_global_tiled": {
+      "img_auroc": 0.9437,
+      "pix_auroc": 0.9938,
+      "aupro": 0.9726,
+      "iou": 0.3952,
+      "dice": 0.5634,
+      "tiny_recall": 0.639,
+      "tiny_iou": 0.1142
+    }
+  },
+  "mean_latency_ms": {
+    "global_518": 122.59,
+    "tiled_2x2_518": 447.67
+  }
+}

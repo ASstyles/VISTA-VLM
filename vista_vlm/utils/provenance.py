@@ -39,6 +39,8 @@ REQUIRED_PROVENANCE_FIELDS = [
     "dataset_manifest_sha256",
     "config_sha256",
     "calibration_sha256",
+    "artifact_type",
+    "memory_bank_sha256",
     "seed",
     "epochs_budget",
     "epochs_completed",
@@ -96,11 +98,14 @@ def build_experiment_id(prefix: str, seed: int, config_sha256: str, timestamp: O
 
 def build_provenance_metadata(
     *,
-    experiment_prefix: str = "v7_3",
+    experiment_prefix: str = "v8_0",
     model_source_commit: Optional[str] = None,
     evaluation_code_commit: Optional[str] = None,
     model_checkpoint_path: Optional[str] = None,
     model_checkpoint_sha256: Optional[str] = None,
+    memory_bank_path: Optional[str] = None,
+    memory_bank_sha256: Optional[str] = None,
+    artifact_type: str = "learned_model_checkpoint",
     backbone_info: Optional[Dict[str, Any]] = None,
     dataset_provenance: str,
     dataset_manifest_path: Optional[str] = None,
@@ -118,7 +123,7 @@ def build_provenance_metadata(
     allow_dirty: bool = True,
     extra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Constructs a complete, validated V7.3 research provenance record."""
+    """Constructs a complete, validated V8.0 research provenance record."""
     eval_commit = evaluation_code_commit or get_git_commit()
     model_commit = model_source_commit or eval_commit
     dirty = is_git_dirty()
@@ -131,18 +136,32 @@ def build_provenance_metadata(
     b_info = backbone_info or {}
     cfg_hash = config_sha256 or compute_file_sha256(config_path) or "missing"
     ckpt_hash = model_checkpoint_sha256 or compute_file_sha256(model_checkpoint_path) or "none"
+    mem_hash = memory_bank_sha256 or compute_file_sha256(memory_bank_path) or "none"
     man_hash = dataset_manifest_sha256 or compute_file_sha256(dataset_manifest_path) or "missing"
     cal_hash = calibration_sha256 or compute_file_sha256(calibration_path) or "none"
 
     ts_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     ts_compact = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
 
+    sw_versions: Dict[str, str] = {
+        "python": platform.python_version(),
+        "torch": torch.__version__,
+    }
+    for pkg_name in ("transformers", "numpy", "scipy", "sklearn", "cv2", "PIL"):
+        try:
+            mod = __import__(pkg_name)
+            sw_versions[pkg_name] = str(getattr(mod, "__version__", "unknown"))
+        except Exception:
+            pass
+
     record: Dict[str, Any] = {
         "experiment_id": build_experiment_id(experiment_prefix, seed, cfg_hash, ts_compact),
         "vista_version": vista_vlm.__version__,
         "evaluation_code_commit": eval_commit,
         "model_source_commit": model_commit,
+        "artifact_type": artifact_type,
         "model_checkpoint_sha256": ckpt_hash,
+        "memory_bank_sha256": mem_hash,
         "backbone_model_id": b_info.get("model_id", "unknown"),
         "backbone_revision": b_info.get("revision", "unknown"),
         "backbone_checkpoint_sha256": b_info.get("checkpoint_sha256", "unknown"),
@@ -159,6 +178,7 @@ def build_provenance_metadata(
         "hardware_summary": hardware_summary,
         "python_version": platform.python_version(),
         "torch_version": torch.__version__,
+        "software_versions": sw_versions,
         "timestamp": ts_iso,
         "git_dirty": bool(dirty),
         "is_provisional": bool(dirty),
