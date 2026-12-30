@@ -14,9 +14,11 @@ from vista_vlm.api.schemas import (
     BatchInspectionResponse,
     HealthResponse,
     ModelInfoResponse,
+    VerifyResponse,
     FeedbackRequest,
     FeedbackResponse
 )
+import re
 from vista_vlm.optimization.exporter import get_model_footprint
 from vista_vlm.config.schema import VISTAConfig
 from vista_vlm.utils.logger import setup_logger
@@ -293,23 +295,70 @@ def validate_safe_path(path: str, allowed_root: str = "data") -> str:
     return real_path
 
 
+_CATEGORY_RE = re.compile(r"^[a-zA-Z0-9_\-]{1,48}$")
+
+
+def _sanitize_category(category: str) -> str:
+    cat = (category or "").strip()
+    if not _CATEGORY_RE.match(cat):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid category identifier. Only alphanumeric, underscore, and hyphen (1-48 chars) allowed.",
+        )
+    return cat
+
+
 @router.post("/inspect", response_model=InspectionResponse)
 def inspect_image(
     file: UploadFile = File(...),
     category: str = Form("bottle")
 ):
     try:
+        cat = _sanitize_category(category)
         pipeline = get_pipeline()
         contents = read_upload_stream_safely(file)
         pil_img = validate_and_decode_image(contents)
 
-        result = pipeline.inspect(pil_img, category=category)
+        result = pipeline.inspect(pil_img, category=cat)
         return result
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Error during inspection: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal inspection pipeline error")
+
+
+@router.post("/verify", response_model=VerifyResponse)
+def verify_image_clip(
+    file: UploadFile = File(...),
+    category: str = Form("candle")
+):
+    """Optional Track C (VISTA-Verify) advisory CLIP vision-language verification endpoint."""
+    cat = _sanitize_category(category)
+    pipeline = get_pipeline()
+    contents = read_upload_stream_safely(file)
+    pil_img = validate_and_decode_image(contents)
+    verifier = getattr(pipeline, "verifier", None)
+    if verifier is None or not getattr(verifier, "enabled", False):
+        return VerifyResponse(
+            verification_status="DISABLED",
+            category=cat,
+            clip_weights_status="disabled",
+        )
+    prompts = verifier.get_candidate_prompts(cat)
+    res = verifier.match_image_text(pil_img, prompts, device=str(pipeline.device))
+    return VerifyResponse(
+        verification_status=str(res.get("verification_status", "UNAVAILABLE")),
+        advisory_only=True,
+        metric_type=str(res.get("metric_type", "cosine_similarity_not_probability")),
+        category=cat,
+        top_label=res.get("top_label"),
+        top_similarity=res.get("top_similarity"),
+        similarity_margin=res.get("similarity_margin"),
+        is_ambiguous=bool(res.get("is_ambiguous", True)),
+        rankings=list(res.get("rankings", []))[:5],
+        clip_weights_status=str(getattr(verifier, "weights_status", "unknown")),
+    )
 
 
 @router.post("/inspect/batch", response_model=BatchInspectionResponse)
