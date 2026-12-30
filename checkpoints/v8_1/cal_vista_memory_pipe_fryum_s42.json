@@ -1,0 +1,6 @@
+{
+  "category": "pipe_fryum",
+  "threshold_global": 1.3374491930007935,
+  "threshold_roi": 1.4714943170547485,
+  "roi_trigger_tau": 1.2538764476776123
+}

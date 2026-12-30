@@ -1,0 +1,6 @@
+{
+  "category": "fryum",
+  "threshold_global": 1.305263638496399,
+  "threshold_roi": 1.5522961616516113,
+  "roi_trigger_tau": 1.2497409582138062
+}

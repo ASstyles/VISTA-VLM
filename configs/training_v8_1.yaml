@@ -1,0 +1,103 @@
+version: "8.1.0"
+title: "VISTA-VLM V8.1 Cross-Platform Training Configuration"
+
+# Shared platform-agnostic training config.
+# Hardware-specific precision, batch size, and worker counts are resolved
+# dynamically by `vista_vlm.cloud.runtime.select_training_profile()`.
+# Hyperparameters are NEVER silently altered between Kaggle, Colab G4, and local GPU.
+
+model:
+  track: "VISTA-Full"
+  backbone_name: "dinov2_vits14"
+  backbone_model_id: "facebook/dinov2-small"
+  backbone_revision: "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+  backbone_sha256: "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1"
+  image_size: 518
+  layers: [4, 8, 12]
+  scoring_mode: "hybrid"
+  use_highres_skip: true
+  use_fpn_multiscale_skip: true
+  use_category_conditioning: true
+  num_categories: 13  # 12 VisA categories + index 0 ('generic')
+  category_embed_dim: 32
+  memory_fusion_weight: 0.45
+  learnable_fusion_gate: true
+  coreset_max_patches: 2000
+  unfreeze_last_n_blocks: 0
+  use_lora: false
+  lora_rank: 8
+  lora_alpha: 16.0
+  lora_last_n_blocks: 4
+
+data:
+  dataset: "visa"
+  root_dir: "data/real/visa"
+  split_protocol: "5partition"
+  categories:
+    - candle
+    - capsules
+    - cashew
+    - chewinggum
+    - fryum
+    - macaroni1
+    - macaroni2
+    - pcb1
+    - pcb2
+    - pcb3
+    - pcb4
+    - pipe_fryum
+  train_samples_per_category: 60
+  val_select_per_class: 12
+  anomaly_prob: 0.65
+  tiny_defect_prob: 0.45
+  use_cutpaste: true
+  use_draem_perlin: true
+  use_scratch_pinholes: true
+
+loss:
+  focal_alpha: 0.75
+  focal_gamma: 2.0
+  lambda_dice: 0.8
+  lambda_focal_tversky: 0.6
+  tversky_alpha: 0.75
+  tversky_beta: 0.25
+  tversky_gamma: 1.33
+  lambda_boundary: 0.5
+  lambda_aux: 0.3
+  lambda_image: 0.6
+  lambda_fused: 0.25
+  neural_direct_supervision: true
+
+optimization:
+  epochs: 8
+  effective_batch_size: 8
+  lr: 0.0005
+  backbone_lr: 0.00001
+  lora_lr: 0.0002
+  weight_decay: 0.0001
+  warmup_epochs: 1
+  scheduler: "cosine"
+  eta_min_ratio: 0.05
+  max_grad_norm: 5.0
+  early_stopping_patience: 4
+  early_stopping_min_delta: 0.0005
+  selection_metric: "val_composite"
+  seeds: [42, 43, 44]
+
+precision:
+  mode: "auto"  # Resolves to bf16 (Blackwell/Ampere+), fp16 (T4/RTX 2050), or fp32 (CPU)
+  allow_tf32: true
+  channels_last: false
+
+checkpointing:
+  save_every_epoch: true
+  save_mid_epoch_steps: 0
+  atomic_write: true
+  output_dir: "checkpoints/v8_1"
+  keep_last_and_best: true
+
+zero_cost_policy:
+  max_additional_spend_inr: 0
+  require_existing_entitlement: true
+  skip_unavailable_accelerators: true
+  max_session_minutes: 180

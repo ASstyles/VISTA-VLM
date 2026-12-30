@@ -1,0 +1,54 @@
+{
+  "schema_version": "8.1.0",
+  "advisory_only": true,
+  "metric_disclosure": "Raw CLIP cosine similarity margin in [-2, 2], NOT calibrated probabilities.",
+  "clip_provenance": {
+    "model_id": "openai/clip-vit-base-patch16",
+    "upstream_class": "transformers.CLIPModel",
+    "tokenizer_class": "CLIPTokenizer",
+    "revision": "57c216476eefef5ab752ec549e440a49ae4ae5f3",
+    "checkpoint_sha256": "ec89c7b09c749a60aae3c9cd910516f24b58214a7df060b48962d14c469cfbf0",
+    "sha256_verified": true,
+    "weights_status": "pretrained_verified",
+    "source_mode": "huggingface_cache_offline",
+    "embed_dim": 512,
+    "loading_info": {
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "mismatched_keys": [],
+      "error_msgs": []
+    }
+  },
+  "suite_used": "ensemble_winclip_v8",
+  "full_image_macro_auroc": 0.7096,
+  "multicrop_roi_macro_auroc": 0.7329,
+  "per_category_full": {
+    "candle": 0.9422,
+    "capsules": 0.6667,
+    "cashew": 0.7956,
+    "chewinggum": 0.9333,
+    "fryum": 0.8978,
+    "macaroni1": 0.7778,
+    "macaroni2": 0.6178,
+    "pcb1": 0.1867,
+    "pcb2": 0.4533,
+    "pcb3": 0.56,
+    "pcb4": 0.8711,
+    "pipe_fryum": 0.8133
+  },
+  "per_category_multicrop_roi": {
+    "candle": 0.9778,
+    "capsules": 0.5733,
+    "cashew": 0.7778,
+    "chewinggum": 0.9333,
+    "fryum": 0.9422,
+    "macaroni1": 0.8489,
+    "macaroni2": 0.7022,
+    "pcb1": 0.1778,
+    "pcb2": 0.4533,
+    "pcb3": 0.6444,
+    "pcb4": 0.9333,
+    "pipe_fryum": 0.8311
+  },
+  "runtime_seconds": 135.15
+}

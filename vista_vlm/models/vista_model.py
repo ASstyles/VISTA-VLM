@@ -98,6 +98,39 @@ class TverskyLoss(nn.Module):
         return 1.0 - tversky
 
 
+class FocalTverskyLoss(nn.Module):
+    """
+    Focal Tversky Loss (Abraham & Khan, 2019) tuned for tiny industrial defects (<0.1% area).
+    Computes per-image Tversky index on positive samples so normal-only images do not
+    collapse tiny-defect gradients, raising recall on sub-patch hairline cracks & pinholes.
+    """
+    def __init__(self, alpha: float = 0.75, beta: float = 0.25, gamma: float = 1.33, smooth: float = 1.0):
+        super().__init__()
+        self.alpha = alpha
+        self.beta = beta
+        self.gamma = gamma
+        self.smooth = smooth
+
+    def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        p = pred.float().clamp(0.0, 1.0)
+        t = target.float()
+        B = p.shape[0]
+        p_flat = p.reshape(B, -1)
+        t_flat = t.reshape(B, -1)
+        pos_mask = t_flat.sum(dim=1) > 0.5
+        if not pos_mask.any():
+            # Soft background suppression without distorting positive recall geometry
+            return p_flat.mean() * 0.1
+        p_pos = p_flat[pos_mask]
+        t_pos = t_flat[pos_mask]
+        tp = (p_pos * t_pos).sum(dim=1)
+        fn = ((1.0 - p_pos) * t_pos).sum(dim=1)
+        fp = (p_pos * (1.0 - t_pos)).sum(dim=1)
+        ti = (tp + self.smooth) / (tp + self.alpha * fn + self.beta * fp + self.smooth)
+        loss = torch.pow((1.0 - ti).clamp(min=1e-6), self.gamma)
+        return loss.mean()
+
+
 class SobelBoundaryLoss(nn.Module):
     """
     Differentiable Sobel Edge Gradient Loss.
@@ -343,6 +376,7 @@ class VISTAAnomalyModel(nn.Module):
         self.focal_loss = BinaryFocalLoss(alpha=0.75, gamma=2.0)
         self.dice_loss = DiceLoss()
         self.tversky_loss = TverskyLoss(alpha=0.7, beta=0.3)
+        self.focal_tversky_loss = FocalTverskyLoss(alpha=0.75, beta=0.25, gamma=1.33)
         self.sobel_loss = SobelBoundaryLoss()
         self.img_bce_loss = nn.BCELoss()
 
@@ -517,7 +551,8 @@ class VISTAAnomalyModel(nn.Module):
 
         neural_map = torch.sigmoid(pixel_logits)
 
-        # 4. Memory-Guided Spatial Residual Fusion
+        # 4. Memory-Guided Spatial Residual Fusion (keep explicit guide_up tensor!)
+        guide_up = None
         if guide_map is not None:
             guide_up = F.interpolate(guide_map, size=(H, W), mode="bilinear", align_corners=False)
             anomaly_map = (1.0 - self.memory_fusion_weight) * neural_map + self.memory_fusion_weight * guide_up
@@ -542,6 +577,8 @@ class VISTAAnomalyModel(nn.Module):
 
         out_dict = {
             "pixel_logits": pixel_logits,
+            "neural_map": neural_map,
+            "memory_guide_map": guide_up,
             "anomaly_map": anomaly_map,
             "image_score": image_score,
             "raw_scores": raw_mem_scores if raw_mem_scores is not None else image_score,
@@ -580,42 +617,70 @@ class VISTAAnomalyModel(nn.Module):
         pred: Dict[str, Any],
         target_mask: torch.Tensor,
         target_label: torch.Tensor,
-        lambda_dice: float = 1.0,
+        lambda_dice: float = 0.8,
         lambda_tversky: float = 0.5,
+        lambda_focal_tversky: float = 0.0,
         lambda_boundary: float = 0.5,
         lambda_aux: float = 0.3,
         lambda_image: float = 0.5,
+        lambda_fused: float = 0.25,
+        neural_direct_supervision: bool = True,
     ) -> Dict[str, torch.Tensor]:
+        """
+        V8.1 Fixed Gradient-Flow Multi-Task Loss:
+        Supervises `neural_map` / `pixel_logits` DIRECTLY so Dice/Tversky/Boundary
+        gradients never fight a frozen non-zero memory-bank floor (which stalled
+        V8.0 train_loss_seg around 1.49). Optional `lambda_fused` calibrates the
+        combined neural+memory anomaly map and learnable fusion gate.
+        """
         pixel_logits = pred["pixel_logits"]
         anomaly_map = pred["anomaly_map"]
+        neural_map = pred.get("neural_map", torch.sigmoid(pixel_logits))
+        seg_map = neural_map if neural_direct_supervision else anomaly_map
         image_score = pred["image_score"]
 
-        # 1. Primary Pixel Segmentation Loss: Focal Loss + Soft Dice + Tversky
-        loss_focal = self.focal_loss(pixel_logits, target_mask)
-        loss_dice = self.dice_loss(anomaly_map, target_mask)
-        loss_tversky = self.tversky_loss(anomaly_map, target_mask)
-        loss_seg = loss_focal + lambda_dice * loss_dice + lambda_tversky * loss_tversky
+        # Disable AMP for numerical safety on Dice/Tversky/Focal/BCE reductions
+        with torch.amp.autocast(device_type=pixel_logits.device.type, enabled=False):
+            pl_f = pixel_logits.float()
+            tm_f = target_mask.float()
+            sm_f = seg_map.float()
+            am_f = anomaly_map.float()
 
-        # 2. Differentiable Sobel Boundary Loss
-        loss_boundary = self.sobel_loss(anomaly_map, target_mask)
+            # 1. Primary Pixel Segmentation Loss on neural head (unpolluted by detached memory floor)
+            loss_focal = self.focal_loss(pl_f, tm_f)
+            loss_dice = self.dice_loss(sm_f, tm_f)
+            loss_tversky = self.tversky_loss(sm_f, tm_f)
+            loss_ftv = self.focal_tversky_loss(sm_f, tm_f) if lambda_focal_tversky > 0.0 else torch.tensor(0.0, device=pl_f.device)
+            loss_seg = loss_focal + lambda_dice * loss_dice + lambda_tversky * loss_tversky + lambda_focal_tversky * loss_ftv
 
-        # 3. Deep Supervision Auxiliary Loss
-        loss_aux = torch.tensor(0.0, device=pixel_logits.device)
-        if "aux_logits" in pred and pred["aux_logits"]:
-            aux_losses = []
-            for aux_log in pred["aux_logits"]:
-                aux_target = F.interpolate(target_mask, size=aux_log.shape[-2:], mode="nearest")
-                aux_losses.append(self.focal_loss(aux_log, aux_target))
-            loss_aux = sum(aux_losses) / len(aux_losses)
+            # Optional fused-map calibration loss (gives clean gradient to learnable memory gate)
+            loss_fused = self.dice_loss(am_f, tm_f) if lambda_fused > 0.0 else torch.tensor(0.0, device=pl_f.device)
 
-        # 4. Image-level anomaly classification loss (disable AMP — BCELoss is unsafe to autocast)
-        with torch.amp.autocast(device_type=image_score.device.type, enabled=False):
+            # 2. Differentiable Sobel Boundary Loss on neural predictions
+            loss_boundary = self.sobel_loss(sm_f, tm_f)
+
+            # 3. Deep Supervision Auxiliary Loss
+            loss_aux = torch.tensor(0.0, device=pl_f.device)
+            if "aux_logits" in pred and pred["aux_logits"]:
+                aux_losses = []
+                for aux_log in pred["aux_logits"]:
+                    aux_target = F.interpolate(tm_f, size=aux_log.shape[-2:], mode="nearest")
+                    aux_losses.append(self.focal_loss(aux_log.float(), aux_target))
+                loss_aux = sum(aux_losses) / len(aux_losses)
+
+            # 4. Image-level anomaly classification loss (safe FP32 clamp)
             loss_img = self.img_bce_loss(
                 image_score.float().clamp(1e-6, 1.0 - 1e-6),
                 target_label.float(),
             )
 
-        loss_total = loss_seg + lambda_boundary * loss_boundary + lambda_aux * loss_aux + lambda_image * loss_img
+            loss_total = (
+                loss_seg
+                + lambda_fused * loss_fused
+                + lambda_boundary * loss_boundary
+                + lambda_aux * loss_aux
+                + lambda_image * loss_img
+            )
 
         return {
             "loss_total": loss_total,
@@ -623,6 +688,8 @@ class VISTAAnomalyModel(nn.Module):
             "loss_bce": loss_focal,
             "loss_dice": loss_dice,
             "loss_tversky": loss_tversky,
+            "loss_focal_tversky": loss_ftv,
+            "loss_fused": loss_fused,
             "loss_boundary": loss_boundary,
             "loss_aux": loss_aux,
             "loss_image": loss_img

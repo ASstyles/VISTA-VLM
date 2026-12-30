@@ -1,0 +1,6 @@
+{
+  "category": "candle",
+  "threshold_global": 1.364592432975769,
+  "threshold_roi": 1.4584550857543945,
+  "roi_trigger_tau": 1.2712526321411133
+}

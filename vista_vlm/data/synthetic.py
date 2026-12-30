@@ -164,6 +164,50 @@ def generate_contamination_mask(
     return (mask > 0.5).astype(np.float32)
 
 
+def generate_tiny_defect_mask(
+    height: int,
+    width: int,
+    center: Optional[Tuple[int, int]] = None,
+) -> np.ndarray:
+    """
+    Generates realistic sub-0.1% area tiny defects (V8.1):
+    pinholes, micro-scratches, tiny flecks/dust specks, or hairline micro-cracks.
+    For 518x518 (268,324 px), 0.1% is ~268 px — generated defects target 12-220 px.
+    """
+    mask = np.zeros((height, width), dtype=np.float32)
+    if center is None:
+        cx = random.randint(width // 5, 4 * width // 5)
+        cy = random.randint(height // 5, 4 * height // 5)
+    else:
+        cx, cy = center
+    kind = random.choice(["pinhole_cluster", "micro_scratch", "tiny_chip", "micro_speck"])
+    if kind == "pinhole_cluster":
+        n_spots = random.randint(1, 3)
+        for _ in range(n_spots):
+            sx = int(np.clip(cx + np.random.randint(-12, 13), 4, width - 5))
+            sy = int(np.clip(cy + np.random.randint(-12, 13), 4, height - 5))
+            r = random.randint(2, 5)
+            cv2.circle(mask, (sx, sy), r, 1.0, -1)
+    elif kind == "micro_scratch":
+        length = random.randint(10, 36)
+        angle = random.uniform(0, 2 * np.pi)
+        pts = [(int(np.clip(cx, 4, width - 5)), int(np.clip(cy, 4, height - 5)))]
+        cur_x, cur_y = float(cx), float(cy)
+        for _ in range(max(2, length // 4)):
+            angle += random.uniform(-0.35, 0.35)
+            cur_x += 4.0 * np.cos(angle)
+            cur_y += 4.0 * np.sin(angle)
+            pts.append((int(np.clip(cur_x, 4, width - 5)), int(np.clip(cur_y, 4, height - 5))))
+        cv2.polylines(mask, [np.array(pts, dtype=np.int32).reshape(-1, 1, 2)], False, 1.0, thickness=random.choice([1, 2]))
+    elif kind == "tiny_chip":
+        axes = (random.randint(3, 8), random.randint(3, 8))
+        cv2.ellipse(mask, (int(np.clip(cx, 8, width - 9)), int(np.clip(cy, 8, height - 9))), axes, random.randint(0, 360), 0, 360, 1.0, -1)
+    else:
+        r = random.randint(2, 6)
+        cv2.circle(mask, (int(np.clip(cx, 6, width - 7)), int(np.clip(cy, 6, height - 7))), r, 1.0, -1)
+    return (mask > 0.5).astype(np.float32)
+
+
 def generate_geometric_mask(
     height: int,
     width: int,
@@ -239,11 +283,13 @@ class SyntheticAnomalyGenerator:
         opacity_range: Tuple[float, float] = (0.35, 0.95),
         anomaly_prob: float = 0.5,
         max_defect_ratio: float = 0.12,
+        tiny_defect_prob: float = 0.0,
         seed: Optional[int] = None
     ):
         self.opacity_range = opacity_range
         self.anomaly_prob = anomaly_prob
         self.max_defect_ratio = max_defect_ratio
+        self.tiny_defect_prob = float(np.clip(tiny_defect_prob, 0.0, 1.0))
         if seed is not None:
             np.random.seed(seed)
             random.seed(seed)
@@ -279,9 +325,11 @@ class SyntheticAnomalyGenerator:
         else:
             center = (w // 2, h // 2)
 
-        # Multi-scale defect selection
+        # Multi-scale defect selection (V8.1 adds explicit tiny sub-0.1% defects!)
         r = random.random()
-        if r < 0.40:
+        if self.tiny_defect_prob > 0.0 and r < self.tiny_defect_prob:
+            mask = generate_tiny_defect_mask(h, w, center=center)
+        elif r < 0.40:
             # Fine defects: crack or scratch
             mask = generate_scratch_and_crack_mask(h, w, center=center)
         elif r < 0.80:
@@ -295,16 +343,21 @@ class SyntheticAnomalyGenerator:
         mask = mask * (fg_mask.astype(np.float32) / 255.0)
 
         # Fallback if masked region is empty
-        if mask.sum() < 15:
-            mask = generate_scratch_and_crack_mask(h, w, center=(w // 2, h // 2))
+        min_px = 6 if self.tiny_defect_prob > 0.0 else 15
+        if mask.sum() < min_px:
+            mask = (
+                generate_tiny_defect_mask(h, w, center=(w // 2, h // 2))
+                if self.tiny_defect_prob > 0.0
+                else generate_scratch_and_crack_mask(h, w, center=(w // 2, h // 2))
+            )
 
         # Cap defect size to physical upper bound
         max_pixels = int(h * w * self.max_defect_ratio)
         if mask.sum() > max_pixels:
             mask = cv2.erode(mask, np.ones((5, 5), np.uint8), iterations=2)
 
-        # Generate perturbation texture
-        texture_mode = random.choice(["cutpaste", "noise", "color_jitter", "invert"])
+        # Generate perturbation texture (incl. self-CutPaste patch transplant)
+        texture_mode = random.choice(["cutpaste", "self_cutpaste", "noise", "color_jitter", "invert"])
         pert_img = image.copy().astype(np.float32)
 
         if texture_mode == "cutpaste" and source_image is not None:
@@ -312,6 +365,14 @@ class SyntheticAnomalyGenerator:
             m_rot = cv2.getRotationMatrix2D((w // 2, h // 2), random.randint(-45, 45), 1.0)
             src = cv2.warpAffine(src, m_rot, (w, h))
             pert_img = src
+        elif texture_mode == "self_cutpaste":
+            # Random spatial shift + rotation from the same normal image (texture-authentic)
+            dx = random.randint(max(8, w // 12), max(16, w // 3)) * random.choice([-1, 1])
+            dy = random.randint(max(8, h // 12), max(16, h // 3)) * random.choice([-1, 1])
+            rolled = np.roll(np.roll(image, shift=dy, axis=0), shift=dx, axis=1).astype(np.float32)
+            # Slight contrast shift so transplanted region is subtly distinguishable
+            rolled = np.clip(rolled * random.choice([random.uniform(0.55, 0.85), random.uniform(1.15, 1.55)]), 0, 255)
+            pert_img = rolled
 
         elif texture_mode == "noise":
             noise = np.random.normal(0, random.uniform(30, 60), (h, w, 3)).astype(np.float32)

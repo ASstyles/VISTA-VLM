@@ -1,0 +1,6 @@
+{
+  "category": "capsules",
+  "threshold_global": 1.432630181312561,
+  "threshold_roi": 1.4925131797790527,
+  "roi_trigger_tau": 1.3802974224090576
+}
