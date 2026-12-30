@@ -64,8 +64,9 @@ class InspectionResponse(BaseModel):
     heatmap_base64: Optional[str] = None
     mask_base64: Optional[str] = None
     execution_time_ms: float
-    model_version: str = "8.0.0"
+    model_version: str = "8.1.0"
     model_track: str = "VISTA-Full"
+    precision_mode: str = "fp32"
     backbone_weights_status: str = "unknown"
     clip_verification_status: str = "unknown"
     device: str = "cpu"
@@ -83,8 +84,9 @@ class BatchInspectionResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
-    system_version: str = "8.0.0"
+    system_version: str = "8.1.0"
     device: str
+    precision_mode: str = "fp32"
     backbone: str
     backbone_weights_status: str = "unknown"
     clip_verification_status: str = "unknown"
@@ -94,10 +96,12 @@ class HealthResponse(BaseModel):
     safety_scope: str = "advisory_only_not_sil_or_pl_certified"
 
 class ModelInfoResponse(BaseModel):
-    version: str = "8.0.0"
+    version: str = "8.1.0"
     architecture: str
     available_tracks: List[str] = Field(default_factory=lambda: ["VISTA-Memory", "VISTA-Full", "VISTA-Verify"])
     active_track: str = "VISTA-Full"
+    precision_mode: str = "fp32"
+    checkpoint_path: Optional[str] = None
     backbone: str
     backbone_weights_status: str = "unknown"
     backbone_model_id: str = "unknown"

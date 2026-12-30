@@ -444,15 +444,226 @@ class VISTAMemoryDetector:
 # TRACK B — VISTA-Full (Complete Learned Architecture + High-Res RGB Skips)
 # ---------------------------------------------------------------------------
 
+class LoRALinear(nn.Module):
+    """Lightweight Low-Rank Adaptation (LoRA) wrapper for parameter-efficient DINOv2 fine-tuning."""
+    def __init__(self, base: nn.Linear, rank: int = 8, alpha: float = 16.0):
+        super().__init__()
+        self.base = base
+        for p in self.base.parameters():
+            p.requires_grad = False
+        self.rank = int(rank)
+        self.scaling = float(alpha) / float(max(1, rank))
+        self.lora_a = nn.Parameter(torch.empty(rank, base.in_features))
+        self.lora_b = nn.Parameter(torch.zeros(base.out_features, rank))
+        nn.init.kaiming_uniform_(self.lora_a, a=np.sqrt(5))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        base_out = self.base(x)
+        lora_out = F.linear(F.linear(x, self.lora_a), self.lora_b) * self.scaling
+        return base_out + lora_out
+
+
+def inject_lora_into_dinov2(
+    encoder: nn.Module,
+    *,
+    rank: int = 8,
+    alpha: float = 16.0,
+    last_n_blocks: int = 4,
+) -> int:
+    """
+    Freezes all DINOv2 weights and injects LoRA adapters into the attention Q/V
+    projections of the last `last_n_blocks` transformer blocks.
+    Supports both Transformers 4.x (`blk.attention.attention.{query,value}`) and
+    Transformers 5.x (`blk.attention.{q_proj,v_proj}`).
+    Returns count of trainable LoRA parameters.
+    """
+    for p in encoder.parameters():
+        p.requires_grad = False
+    inner = getattr(encoder, "model", None)
+    layers = getattr(getattr(inner, "encoder", None), "layer", None)
+    if layers is None:
+        return 0
+    injected_count = 0
+    for blk in layers[max(0, len(layers) - last_n_blocks):]:
+        attn = getattr(blk, "attention", None)
+        if attn is None:
+            continue
+        # Transformers 4.x: nested .attention.{query,value}; Transformers 5.x: flat .{q_proj,v_proj}
+        if hasattr(attn, "attention") and hasattr(attn.attention, "query"):
+            qkv_parent, attrs = attn.attention, ("query", "value")
+        elif hasattr(attn, "q_proj") and hasattr(attn, "v_proj"):
+            qkv_parent, attrs = attn, ("q_proj", "v_proj")
+        else:
+            qkv_parent, attrs = attn, ("query", "value")
+        for attr in attrs:
+            lin = getattr(qkv_parent, attr, None)
+            if isinstance(lin, nn.Linear):
+                setattr(qkv_parent, attr, LoRALinear(lin, rank=rank, alpha=alpha).to(lin.weight.device, lin.weight.dtype))
+                injected_count += 1
+    if injected_count == 0:
+        logger.warning("inject_lora_into_dinov2() matched 0 linear attention layers — verify Transformers version layout!")
+    return sum(p.numel() for p in encoder.parameters() if p.requires_grad)
+
+
+class CategoryConditioningFiLM(nn.Module):
+    """Category-conditioned FiLM modulation enabling unified multi-category VISTA-Full."""
+    def __init__(self, num_categories: int = 13, embed_dim: int = 32, channels: int = 16):
+        super().__init__()
+        self.num_categories = int(num_categories)
+        self.embedding = nn.Embedding(num_categories, embed_dim)
+        self.mlp = nn.Sequential(
+            nn.Linear(embed_dim, channels * 2),
+            nn.GELU(),
+            nn.Linear(channels * 2, channels * 2),
+        )
+        # Identity initialization so training starts smoothly
+        nn.init.zeros_(self.mlp[-1].weight)
+        nn.init.zeros_(self.mlp[-1].bias)
+
+    def forward(self, feat: torch.Tensor, category_ids: torch.Tensor) -> torch.Tensor:
+        ids = category_ids.clamp(0, self.num_categories - 1)
+        emb = self.embedding(ids)
+        gamma, beta = self.mlp(emb).chunk(2, dim=-1)
+        gamma = gamma.unsqueeze(-1).unsqueeze(-1)
+        beta = beta.unsqueeze(-1).unsqueeze(-1)
+        return (1.0 + gamma) * feat + beta
+
+
+class VISTATinyStudent(nn.Module):
+    """
+    Lightweight (~0.6M params) CNN student network for knowledge distillation from
+    VISTA-Memory / VISTA-Full teacher soft anomaly maps and image scores.
+    Designed for ultra-fast CPU / edge deployment.
+    """
+    def __init__(self, in_chans: int = 3, base_ch: int = 24):
+        super().__init__()
+        self.enc1 = nn.Sequential(
+            nn.Conv2d(in_chans, base_ch, 3, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(base_ch), nn.GELU(),
+            nn.Conv2d(base_ch, base_ch, 3, padding=1, bias=False),
+            nn.BatchNorm2d(base_ch), nn.GELU(),
+        )
+        self.enc2 = nn.Sequential(
+            nn.Conv2d(base_ch, base_ch * 2, 3, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(base_ch * 2), nn.GELU(),
+            nn.Conv2d(base_ch * 2, base_ch * 2, 3, padding=1, bias=False),
+            nn.BatchNorm2d(base_ch * 2), nn.GELU(),
+        )
+        self.enc3 = nn.Sequential(
+            nn.Conv2d(base_ch * 2, base_ch * 4, 3, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(base_ch * 4), nn.GELU(),
+            nn.Conv2d(base_ch * 4, base_ch * 4, 3, padding=1, bias=False),
+            nn.BatchNorm2d(base_ch * 4), nn.GELU(),
+        )
+        self.lat2 = nn.Conv2d(base_ch * 2, base_ch * 2, 1)
+        self.lat1 = nn.Conv2d(base_ch, base_ch, 1)
+        self.up32 = nn.Conv2d(base_ch * 4, base_ch * 2, 1)
+        self.up21 = nn.Conv2d(base_ch * 2, base_ch, 1)
+        self.seg_head = nn.Sequential(
+            nn.Conv2d(base_ch, base_ch, 3, padding=1, bias=False),
+            nn.BatchNorm2d(base_ch), nn.GELU(),
+            nn.Conv2d(base_ch, 1, 1),
+        )
+        self.img_head = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+            nn.Linear(base_ch * 4, 1),
+        )
+
+    def forward(self, x: torch.Tensor) -> Dict[str, torch.Tensor]:
+        H, W = x.shape[-2:]
+        f1 = self.enc1(x)   # H/2
+        f2 = self.enc2(f1)  # H/4
+        f3 = self.enc3(f2)  # H/8
+        d2 = F.interpolate(self.up32(f3), size=f2.shape[-2:], mode="bilinear", align_corners=False) + self.lat2(f2)
+        d1 = F.interpolate(self.up21(d2), size=f1.shape[-2:], mode="bilinear", align_corners=False) + self.lat1(f1)
+        logits = F.interpolate(self.seg_head(d1), size=(H, W), mode="bilinear", align_corners=False)
+        amap = torch.sigmoid(logits)
+        img_logit = self.img_head(f3).squeeze(-1)
+        img_score = 0.5 * torch.sigmoid(img_logit) + 0.5 * amap.flatten(1).topk(max(1, (H * W) // 200), dim=1).values.mean(dim=1)
+        return {"pixel_logits": logits, "anomaly_map": amap, "image_score": img_score, "image_logit": img_logit}
+
+
+class AdaptiveROIRefiner:
+    """
+    Coarse-to-Fine Adaptive ROI Refinement (V8.1 Tiny-Defect Breakthrough).
+    Runs fast global 518x518 scoring first; ONLY when the global peak exceeds
+    `trigger_threshold` (chosen strictly on `val_select`), extracts top-K
+    high-resolution zoom windows, scores them with the detector at full 518x518
+    (2x-2.5x effective patch resolution), and Gaussian-feathers them back into
+    global image coordinates.
+    """
+    def __init__(
+        self,
+        *,
+        trigger_threshold: float = 0.35,
+        roi_size_frac: float = 0.45,
+        max_rois: int = 2,
+        blend_weight: float = 0.60,
+    ):
+        self.trigger_threshold = float(trigger_threshold)
+        self.roi_size_frac = float(np.clip(roi_size_frac, 0.25, 0.75))
+        self.max_rois = max(1, int(max_rois))
+        self.blend_weight = float(np.clip(blend_weight, 0.0, 1.0))
+
+    @staticmethod
+    def _gaussian_window(h: int, w: int) -> np.ndarray:
+        yy = np.linspace(-1.0, 1.0, h, dtype=np.float32)
+        xx = np.linspace(-1.0, 1.0, w, dtype=np.float32)
+        wy = np.exp(-2.5 * yy ** 2)
+        wx = np.exp(-2.5 * xx ** 2)
+        win = np.outer(wy, wx)
+        return win / max(1e-6, float(win.max()))
+
+    def propose_rois(self, global_map: np.ndarray) -> List[Tuple[int, int, int, int]]:
+        """Proposes non-overlapping square ROI windows around peak anomaly responses."""
+        H, W = global_map.shape[:2]
+        if float(global_map.max()) < self.trigger_threshold:
+            return []
+        box_h = max(64, int(round(H * self.roi_size_frac)))
+        box_w = max(64, int(round(W * self.roi_size_frac)))
+        work = global_map.copy()
+        rois: List[Tuple[int, int, int, int]] = []
+        for _ in range(self.max_rois):
+            idx = int(np.argmax(work))
+            py, px = divmod(idx, W)
+            peak_val = float(work[py, px])
+            if peak_val < self.trigger_threshold:
+                break
+            y0 = max(0, min(H - box_h, py - box_h // 2))
+            x0 = max(0, min(W - box_w, px - box_w // 2))
+            y1 = y0 + box_h
+            x1 = x0 + box_w
+            rois.append((y0, y1, x0, x1))
+            # Suppress selected neighborhood so next ROI covers a distinct region
+            work[y0:y1, x0:x1] = -1.0
+        return rois
+
+    def fuse(
+        self,
+        global_map: np.ndarray,
+        roi_results: List[Tuple[Tuple[int, int, int, int], np.ndarray]],
+    ) -> np.ndarray:
+        """Blends zoomed ROI anomaly maps into the global map with smooth Gaussian feathering."""
+        if not roi_results:
+            return global_map
+        out = global_map.astype(np.float32, copy=True)
+        for (y0, y1, x0, x1), rmap in roi_results:
+            h, w = y1 - y0, x1 - x0
+            resized = cv2.resize(rmap.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+            win = self._gaussian_window(h, w) * self.blend_weight
+            out[y0:y1, x0:x1] = (1.0 - win) * out[y0:y1, x0:x1] + win * resized
+        return out
+
+
 class VISTAFullDetector(nn.Module):
     """
-    TRACK B: Complete learned anomaly architecture wrapping VISTAAnomalyModel with:
-      - Learnable residual fusion gate between neural decoder map & memory guide
-        (prevents gradient starvation caused by V7.4's fixed 0.85 memory weight)
-      - Optional HighResRGBSkipEncoder injecting H/2 & H/4 RGB edge/texture features
-        into the final decoder prediction head for tiny-defect recovery
+    TRACK B (V8.1): Complete learned anomaly architecture wrapping VISTAAnomalyModel with:
+      - Direct memory_guide_map residual fusion (eliminates V8.0 lossy inverse math!)
+      - Multi-scale FPN HighResRGBSkipEncoder fusing BOTH H/4 and H/2 RGB+edge features
+      - Optional CategoryConditioningFiLM for unified 12-category VISTA-Full training
+      - Optional LoRA adapter injection (`enable_lora`) for parameter-efficient fine-tuning
       - Active gradient flow to BOTH pixel decoder AND global classification head
-        (scoring_mode='hybrid' / 'global_spatial', never 'memory_only')
       - Epistemic uncertainty estimation via neural-vs-memory disagreement
       - Defect-region extraction
     """
@@ -467,14 +678,22 @@ class VISTAFullDetector(nn.Module):
         pretrained: bool = True,
         backbone_offline_only: bool = True,
         scoring_mode: str = "hybrid",
-        memory_fusion_weight: float = 0.50,
+        memory_fusion_weight: float = 0.45,
         use_highres_skip: bool = True,
+        use_fpn_skip: bool = True,
+        use_category_conditioning: bool = False,
+        num_categories: int = 13,
+        category_embed_dim: int = 32,
         learnable_fusion_gate: bool = True,
         category: str = "generic",
     ):
         super().__init__()
         self.use_highres_skip = bool(use_highres_skip)
+        self.use_fpn_skip = bool(use_fpn_skip)
+        self.use_category_conditioning = bool(use_category_conditioning)
         self.learnable_fusion_gate = bool(learnable_fusion_gate)
+        self.num_categories = int(num_categories)
+        self.lora_enabled = False
 
         self.core = VISTAAnomalyModel(
             image_size=image_size,
@@ -491,10 +710,31 @@ class VISTAFullDetector(nn.Module):
         init_logit = float(np.log(init_w / (1.0 - init_w)))
         self.gate_logit = nn.Parameter(torch.tensor(init_logit), requires_grad=learnable_fusion_gate)
 
+        # Register Sobel kernels for explicit edge-magnitude channel in HighRes skip
+        sx = torch.tensor([[-1.0, 0.0, 1.0], [-2.0, 0.0, 2.0], [-1.0, 0.0, 1.0]]).view(1, 1, 3, 3)
+        sy = torch.tensor([[-1.0, -2.0, -1.0], [0.0, 0.0, 0.0], [1.0, 2.0, 1.0]]).view(1, 1, 3, 3)
+        self.register_buffer("_sobel_x", sx)
+        self.register_buffer("_sobel_y", sy)
+
         if self.use_highres_skip:
-            self.highres_encoder = HighResRGBSkipEncoder(in_chans=3, c_half=16, c_quarter=32)
+            in_c = 4 if self.use_fpn_skip else 3  # RGB + Sobel edge magnitude in V8.1 FPN mode
+            self.highres_encoder = HighResRGBSkipEncoder(in_chans=in_c, c_half=16, c_quarter=32)
+            if self.use_fpn_skip:
+                # Fuses BOTH H/4 (semantic edge context) AND H/2 (sub-patch detail) — fixes V8.0 dead f_quarter!
+                self.q_proj = nn.Sequential(
+                    nn.Conv2d(32 + 1, 16, kernel_size=3, padding=1, bias=False),
+                    nn.GroupNorm(num_groups=4, num_channels=16),
+                    nn.GELU(),
+                )
+            else:
+                self.q_proj = None
+            if self.use_category_conditioning:
+                self.cat_film = CategoryConditioningFiLM(num_categories=num_categories, embed_dim=category_embed_dim, channels=16)
+            else:
+                self.cat_film = None
+            refine_in = 16 + 1 + (16 if self.use_fpn_skip else 0)
             self.highres_refine = nn.Sequential(
-                nn.Conv2d(16 + 1, 16, kernel_size=3, padding=1, bias=False),
+                nn.Conv2d(refine_in, 16, kernel_size=3, padding=1, bias=False),
                 nn.GroupNorm(num_groups=4, num_channels=16),
                 nn.GELU(),
                 nn.Conv2d(16, 1, kernel_size=1),
@@ -505,6 +745,13 @@ class VISTAFullDetector(nn.Module):
         else:
             self.highres_encoder = None
             self.highres_refine = None
+            self.q_proj = None
+            self.cat_film = None
+
+    def enable_lora(self, rank: int = 8, alpha: float = 16.0, last_n_blocks: int = 4) -> int:
+        n = inject_lora_into_dinov2(self.core.encoder, rank=rank, alpha=alpha, last_n_blocks=last_n_blocks)
+        self.lora_enabled = n > 0
+        return n
 
     @property
     def encoder(self):
@@ -519,30 +766,61 @@ class VISTAFullDetector(nn.Module):
             "track_id": self.TRACK_ID,
             "artifact_type": self.ARTIFACT_TYPE,
             "use_highres_skip": self.use_highres_skip,
+            "use_fpn_skip": self.use_fpn_skip,
+            "use_category_conditioning": self.use_category_conditioning,
+            "lora_enabled": self.lora_enabled,
             "learnable_fusion_gate": self.learnable_fusion_gate,
             "learned_memory_gate": round(float(torch.sigmoid(self.gate_logit).detach().cpu().item()), 4),
             "scoring_mode": self.core.scoring_mode,
             "backbone": self.core.get_backbone_provenance(),
         }
 
-    def forward(self, x: torch.Tensor, return_aux: bool = False) -> Dict[str, Any]:
+    def forward(
+        self,
+        x: torch.Tensor,
+        return_aux: bool = False,
+        category_ids: Optional[torch.Tensor] = None,
+    ) -> Dict[str, Any]:
         out = self.core(x, return_aux=return_aux)
         pixel_logits = out["pixel_logits"]
         H, W = x.shape[-2:]
 
         if self.use_highres_skip and self.highres_encoder is not None and self.highres_refine is not None:
-            f_half, _ = self.highres_encoder(x)
-            low_logits = F.interpolate(pixel_logits, size=f_half.shape[-2:], mode="bilinear", align_corners=False)
-            delta_half = self.highres_refine(torch.cat([f_half, torch.sigmoid(low_logits)], dim=1))
+            if self.use_fpn_skip:
+                # Luminance Sobel edge-magnitude channel sharpens hairline scratches & tiny pinholes
+                gray = (0.299 * x[:, 0:1] + 0.587 * x[:, 1:2] + 0.114 * x[:, 2:3]).to(dtype=self._sobel_x.dtype)
+                gx = F.conv2d(gray, self._sobel_x, padding=1)
+                gy = F.conv2d(gray, self._sobel_y, padding=1)
+                edge_mag = torch.sqrt(gx * gx + gy * gy + 1e-6).to(dtype=x.dtype)
+                hr_in = torch.cat([x, edge_mag], dim=1)
+            else:
+                hr_in = x
+
+            f_half, f_quarter = self.highres_encoder(hr_in)
+            low_logits_h = F.interpolate(pixel_logits, size=f_half.shape[-2:], mode="bilinear", align_corners=False)
+
+            if self.use_fpn_skip and self.q_proj is not None:
+                low_logits_q = F.interpolate(pixel_logits, size=f_quarter.shape[-2:], mode="bilinear", align_corners=False)
+                q_ctx = self.q_proj(torch.cat([f_quarter, torch.sigmoid(low_logits_q)], dim=1))
+                q_up = F.interpolate(q_ctx, size=f_half.shape[-2:], mode="bilinear", align_corners=False)
+                if self.cat_film is not None and category_ids is not None:
+                    f_half = self.cat_film(f_half, category_ids)
+                ref_in = torch.cat([f_half, q_up, torch.sigmoid(low_logits_h)], dim=1)
+            else:
+                if self.cat_film is not None and category_ids is not None:
+                    f_half = self.cat_film(f_half, category_ids)
+                ref_in = torch.cat([f_half, torch.sigmoid(low_logits_h)], dim=1)
+
+            delta_half = self.highres_refine(ref_in)
             delta_full = F.interpolate(delta_half, size=(H, W), mode="bilinear", align_corners=False)
             pixel_logits = pixel_logits + delta_full
 
         neural_map = torch.sigmoid(pixel_logits)
         gate = torch.sigmoid(self.gate_logit)
 
-        # Recompute fused anomaly map & uncertainty (disagreement between neural decoder & memory bank)
-        if self.core.nominal_memory.is_fitted:
-            guide_up = torch.clamp((out["anomaly_map"] - (1.0 - self.core.memory_fusion_weight) * torch.sigmoid(out["pixel_logits"])) / max(1e-4, self.core.memory_fusion_weight), 0.0, 1.0)
+        # Use direct memory_guide_map from core (fixes V8.0 lossy inverse subtraction!)
+        guide_up = out.get("memory_guide_map")
+        if guide_up is not None:
             anomaly_map = (1.0 - gate) * neural_map + gate * guide_up
             disagreement = torch.abs(neural_map - guide_up).mean(dim=(1, 2, 3))
         else:
@@ -562,8 +840,8 @@ class VISTAFullDetector(nn.Module):
         out["memory_gate"] = float(gate.detach().cpu().item())
         return out
 
-    def compute_loss(self, pred: Dict[str, Any], target_mask: torch.Tensor, target_label: torch.Tensor) -> Dict[str, torch.Tensor]:
-        return self.core.compute_loss(pred, target_mask, target_label)
+    def compute_loss(self, pred: Dict[str, Any], target_mask: torch.Tensor, target_label: torch.Tensor, **kwargs) -> Dict[str, torch.Tensor]:
+        return self.core.compute_loss(pred, target_mask, target_label, **kwargs)
 
     def save_checkpoint(self, path: str, extra_metadata: Optional[Dict[str, Any]] = None) -> str:
         parent = os.path.dirname(path)
@@ -577,6 +855,8 @@ class VISTAFullDetector(nn.Module):
             "state_dict": self.state_dict(),
             "memory_bank_state": self.core.nominal_memory.state_dict(),
             "use_highres_skip": self.use_highres_skip,
+            "use_fpn_skip": self.use_fpn_skip,
+            "use_category_conditioning": self.use_category_conditioning,
             "learnable_fusion_gate": self.learnable_fusion_gate,
             "metadata": meta,
         }

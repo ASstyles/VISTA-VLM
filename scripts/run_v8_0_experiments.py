@@ -57,6 +57,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -100,7 +101,7 @@ from vista_vlm.optimization.benchmark import get_hardware_summary
 from vista_vlm.training.trainer import save_training_curves, set_deterministic_seed
 from vista_vlm.utils.provenance import build_provenance_metadata, compute_file_sha256
 
-CACHE_DIR = r"C:\Users\avira\.gemini\antigravity\brain\636738af-21f0-4d1a-b4e8-f1e2a7dbea58\scratch\v8_feat_cache"
+CACHE_DIR = os.environ.get("VISTA_CACHE_DIR") or os.path.join(tempfile.gettempdir(), "vista_v8_feat_cache")
 CONFIG_PATH = "configs/qualification_v8_0.yaml"
 VISA_ROOT = "data/real/visa"
 

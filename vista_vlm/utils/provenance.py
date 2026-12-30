@@ -79,9 +79,10 @@ def get_git_commit() -> str:
 
 
 def is_git_dirty() -> bool:
+    """Returns True if tracked modifications OR untracked files exist in the Git working tree."""
     try:
         out = subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
+            ["git", "status", "--porcelain"],
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
@@ -98,7 +99,7 @@ def build_experiment_id(prefix: str, seed: int, config_sha256: str, timestamp: O
 
 def build_provenance_metadata(
     *,
-    experiment_prefix: str = "v8_0",
+    experiment_prefix: str = "v8_1",
     model_source_commit: Optional[str] = None,
     evaluation_code_commit: Optional[str] = None,
     model_checkpoint_path: Optional[str] = None,

@@ -30,13 +30,23 @@ export const Navbar: React.FC<NavbarProps> = ({
   systemHealthy
 }) => {
   const categories = [
+    { id: 'candle', name: 'VisA: Candle' },
+    { id: 'capsules', name: 'VisA: Capsules' },
+    { id: 'cashew', name: 'VisA: Cashew' },
+    { id: 'chewinggum', name: 'VisA: Chewinggum' },
+    { id: 'fryum', name: 'VisA: Fryum' },
+    { id: 'macaroni1', name: 'VisA: Macaroni1' },
+    { id: 'macaroni2', name: 'VisA: Macaroni2' },
+    { id: 'pcb1', name: 'VisA: PCB1' },
+    { id: 'pcb2', name: 'VisA: PCB2' },
+    { id: 'pcb3', name: 'VisA: PCB3' },
+    { id: 'pcb4', name: 'VisA: PCB4' },
+    { id: 'pipe_fryum', name: 'VisA: Pipe Fryum' },
     { id: 'bottle', name: 'MVTec: Bottle' },
     { id: 'cable', name: 'MVTec: Cable' },
     { id: 'leather', name: 'MVTec: Leather' },
     { id: 'capsule', name: 'MVTec: Capsule' },
-    { id: 'tile', name: 'MVTec: Tile' },
-    { id: 'candle', name: 'VisA: Candle' },
-    { id: 'pcb1', name: 'VisA: PCB1' }
+    { id: 'tile', name: 'MVTec: Tile' }
   ];
 
   const navItems = [
@@ -68,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   VISTA-VLM
                 </span>
                 <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full font-mono bg-cyan-950/80 text-cyan-300 border border-cyan-800/80 font-bold">
-                  V8.0 Industrial Studio
+                  V8.1 Industrial Studio
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 font-medium">Vision Intelligence through Spatial & Textual Alignment</p>

@@ -50,8 +50,11 @@ data/synthetic_fixtures/visa/*
 !data/synthetic_fixtures/visa/.gitkeep
 checkpoints/*.pth
 checkpoints/*.pt
+checkpoints/*.ckpt
 checkpoints/**/*.pth
 checkpoints/**/*.pt
+checkpoints/**/*.ckpt
+scratch/
 !checkpoints/.gitkeep
 *.onnx
 *.safetensors

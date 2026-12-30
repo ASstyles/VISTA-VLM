@@ -65,6 +65,7 @@ def health_check():
         status="healthy",
         system_version=vista_vlm.__version__,
         device=str(pipeline.device),
+        precision_mode="fp16" if str(pipeline.device).startswith("cuda") else "fp32",
         backbone=pipeline.config.model.backbone,
         backbone_weights_status=str(bb_prov.get("weights_status", "unknown")),
         clip_verification_status=str(getattr(verifier, "weights_status", "unknown")) if verifier is not None else "unavailable",
@@ -134,9 +135,14 @@ def get_model_info():
     bb_prov = pipeline.model.get_backbone_provenance() if hasattr(pipeline.model, "get_backbone_provenance") else {}
     verifier = getattr(pipeline, "verifier", None)
     lv_prov = verifier.get_provenance() if (verifier is not None and hasattr(verifier, "get_provenance")) else {}
+    ckpt_used = getattr(pipeline, "checkpoint_path", None)
+    active_track = getattr(pipeline.model, "TRACK_ID", "VISTA-Full")
     return ModelInfoResponse(
         version=vista_vlm.__version__,
         architecture=f"VISTA-VLM v{vista_vlm.__version__} (Vision Intelligence through Spatial and Textual Alignment)",
+        active_track=str(active_track),
+        precision_mode="fp16" if str(pipeline.device).startswith("cuda") else "fp32",
+        checkpoint_path=ckpt_used,
         backbone=pipeline.config.model.backbone,
         backbone_weights_status=str(bb_prov.get("weights_status", "unknown")),
         backbone_model_id=str(bb_prov.get("model_id", "unknown")),
@@ -151,6 +157,26 @@ def get_model_info():
         calibration_method=pipeline.config.calibration.method,
         supported_categories=["candle", "capsules", "cashew", "chewinggum", "fryum", "macaroni1", "macaroni2", "pcb1", "pcb2", "pcb3", "pcb4", "pipe_fryum", "bottle", "cable", "leather", "capsule", "tile"]
     )
+
+
+@router.get("/tracks")
+def get_available_tracks():
+    """Lists V8.1 model tracks and any locally available checkpoints (metadata only)."""
+    ckpt_v81 = []
+    if os.path.isdir("checkpoints/v8_1"):
+        for root_d, _, files in os.walk("checkpoints/v8_1"):
+            for fn in sorted(files):
+                if fn.endswith((".ckpt", ".pt", ".pth")):
+                    ckpt_v81.append(os.path.relpath(os.path.join(root_d, fn)).replace("\\", "/"))
+    return JSONResponse(content={
+        "version": vista_vlm.__version__,
+        "tracks": [
+            {"id": "VISTA-Memory", "type": "non_parametric_memory_bank", "supports_adaptive_roi": True},
+            {"id": "VISTA-Full", "type": "learned_model_checkpoint", "supports_fpn_highres_skip": True, "supports_category_conditioning": True, "supports_lora": True},
+            {"id": "VISTA-Verify", "type": "optional_advisory_clip_verifier", "advisory_only": True},
+        ],
+        "local_v8_1_checkpoints": ckpt_v81,
+    })
 
 
 @router.get("/datasets/status")
@@ -409,6 +435,17 @@ def get_benchmark_results():
     if os.path.exists(multi_track_file):
         with open(multi_track_file, "r") as f:
             results["multi_track_benchmark"] = json.load(f)
+    for key, fpath in (
+        ("v8_1_adaptive_roi", "experiments/v8_1/track_a_adaptive_roi_study.json"),
+        ("v8_1_unified_training", "experiments/v8_1/track_b_unified_training.json"),
+        ("v8_1_student_distillation", "experiments/v8_1/student_distillation.json"),
+        ("v8_1_clip_roi_verify", "experiments/v8_1/clip_roi_verify.json"),
+        ("v8_1_perf_cuda", "experiments/v8_1/inference_profile_cuda.json"),
+        ("v8_1_perf_cpu", "experiments/v8_1/inference_profile_cpu.json"),
+    ):
+        if os.path.exists(fpath):
+            with open(fpath, "r", encoding="utf-8") as f:
+                results[key] = json.load(f)
 
     return JSONResponse(content=results)
 

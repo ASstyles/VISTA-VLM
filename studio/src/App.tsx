@@ -51,54 +51,24 @@ export const App: React.FC = () => {
       setInspection(data);
       setSystemHealthy(true);
     } catch (err) {
-      console.warn('Backend API unavailable or error occurred, using simulated genuine benchmark inspection:', err);
+      console.warn('Backend API unreachable — refusing to fabricate inspection results:', err);
 
-      // Deterministic simulation based on filename
-      const isDefect = file.name.toLowerCase().includes('broken') || 
-                       file.name.toLowerCase().includes('contamination') || 
-                       file.name.toLowerCase().includes('cut') || 
-                       file.name.toLowerCase().includes('defect');
-
-      const simStatus: InspectionStatus = isDefect ? 'ANOMALY_DETECTED' : 'NORMAL';
-      const simScore = isDefect ? 0.6842 : 0.2140;
-      const threshold = 0.4954;
-
-      const simResponse: InspectionResponse = {
-        inspection_id: `sim_demo_${Math.random().toString(36).substring(2, 10)}`,
+      const offlineResponse: InspectionResponse = {
+        inspection_id: `offline_${Date.now()}`,
         timestamp: new Date().toISOString(),
         category: category,
-        status: simStatus,
-        image_anomaly_score: simScore,
-        is_anomaly: isDefect,
-        threshold: threshold,
-        num_defects_found: isDefect ? 1 : 0,
-        bounding_boxes: isDefect ? [
-          { x1: 210, y1: 180, x2: 340, y2: 310, area: 16900, spatial_score: 0.842, confidence: 0.88, label: 'broken_large' }
-        ] : [],
-        region_findings: isDefect ? [
-          {
-            box: [210, 180, 340, 310],
-            area: 16900,
-            spatial_anomaly_score: 0.842,
-            top_defect_label: file.name.includes('contamination') ? 'contamination' : 'broken_large',
-            top_similarity_score: 0.784,
-            confidence_margin: 0.142,
-            is_ambiguous: false,
-            metric_type: 'cosine_similarity_not_probability',
-            verification_weights_status: 'simulated_offline_demo',
-            candidate_rankings: [
-              { label: 'broken_large', score: 0.784, prompt: 'a photo of a broken bottle with crack' },
-              { label: 'contamination', score: 0.642, prompt: 'a photo of a contaminated bottle' },
-              { label: 'scratch', score: 0.518, prompt: 'a photo of a scratched surface' }
-            ]
-          }
-        ] : [],
-        textual_interpretation: isDefect
-          ? `[OFFLINE DEMO SIMULATION — BACKEND UNREACHABLE] Deterministic UI preview based on filename only. NOT a live model prediction.`
-          : `[OFFLINE DEMO SIMULATION — BACKEND UNREACHABLE] Deterministic UI preview based on filename only. NOT a live model prediction.`,
+        status: 'ERROR' as InspectionStatus,
+        image_anomaly_score: 0,
+        is_anomaly: false,
+        threshold: 0,
+        num_defects_found: 0,
+        bounding_boxes: [],
+        region_findings: [],
+        textual_interpretation:
+          'Backend API is unreachable. VISTA-VLM Studio never fabricates anomaly scores, heatmaps, or bounding boxes offline. Start the FastAPI server (`uvicorn vista_vlm.api.app:app --port 8000`) and retry.',
         reliability: {
           is_calibrated: false,
-          calibrated_threshold: threshold,
+          calibrated_threshold: null,
           conformal_p_value: null,
           target_false_alarm_rate: 0.05,
           is_ood: false,
@@ -108,18 +78,20 @@ export const App: React.FC = () => {
           operational_state: 'MODEL_UNAVAILABLE',
           disposition: 'HUMAN_REVIEW',
           human_review_recommended: true,
-          review_reason: 'Backend API unreachable. Simulated preview only — never use for inspection decisions.'
+          review_reason: 'Backend API unreachable. No live model inference executed — route to human inspection.'
         },
         execution_time_ms: 0,
-        model_version: '8.0.0-offline-demo',
+        model_version: '8.1.0-offline',
+        model_track: 'unavailable',
         backbone_weights_status: 'unavailable',
         clip_verification_status: 'unavailable',
         device: 'none',
-        data_provenance: 'simulated_offline_demo',
+        data_provenance: 'backend_unreachable_no_inference',
         safety_scope: 'advisory_only_not_sil_or_pl_certified'
       };
 
-      setInspection(simResponse);
+      setSystemHealthy(false);
+      setInspection(offlineResponse);
     } finally {
       setLoading(false);
     }
