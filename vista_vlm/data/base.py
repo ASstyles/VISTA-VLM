@@ -34,16 +34,19 @@ class BaseAnomalyDataset(Dataset):
     def __getitem__(self, idx: int) -> Dict[str, Any]:
         sample = self.samples[idx]
 
-        # Load image
+        # Load image (close handle cleanly on Windows)
         if not os.path.exists(sample.image_path):
             raise FileNotFoundError(f"Image file does not exist: {sample.image_path}")
-        image = Image.open(sample.image_path).convert("RGB")
+        with Image.open(sample.image_path) as im:
+            image = im.convert("RGB")
         orig_w, orig_h = image.size
 
-        # Load mask if defective
+        # Load mask preserving native PIL mode (L, 1, P, I, I;16, RGB, RGBA) so
+        # canonicalize_binary_mask() never loses high instance IDs or multi-channel data.
         mask = None
         if sample.is_anomaly and sample.mask_path and os.path.exists(sample.mask_path):
-            mask = Image.open(sample.mask_path).convert("L")
+            with Image.open(sample.mask_path) as m_im:
+                mask = m_im.copy()
         elif sample.is_anomaly and sample.mask_path:
             # If specified mask file is missing, warn or raise
             raise FileNotFoundError(f"Ground truth mask file missing for defective sample: {sample.mask_path}")

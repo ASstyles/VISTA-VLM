@@ -22,6 +22,11 @@ from PIL import Image
 from typing import List, Optional, Dict, Any, Tuple
 from vista_vlm.data.common_schema import ImageSample
 from vista_vlm.data.base import BaseAnomalyDataset
+from vista_vlm.data.splits import (
+    deterministic_stratified_split,
+    get_category_exposure_classification,
+    validate_no_partition_leakage,
+)
 from vista_vlm.utils.registry import DATASET_REGISTRY
 from vista_vlm.utils.logger import setup_logger
 
@@ -46,34 +51,45 @@ class VisADataset(BaseAnomalyDataset):
         split: str = "train",
         val_ratio: float = 0.20,
         tuning_ratio: float = 0.20,
+        selection_ratio: float = 0.15,
+        risk_audit_ratio: float = 0.0,
         seed: int = 42,
         image_size: int = 518,
-        split_csv_path: Optional[str] = None
+        split_csv_path: Optional[str] = None,
+        protocol: str = "4partition",
     ):
         self.category = category
         self.split = split
         self.val_ratio = val_ratio
         self.tuning_ratio = tuning_ratio
+        self.selection_ratio = selection_ratio
+        self.risk_audit_ratio = risk_audit_ratio
         self.seed = seed
         self.split_csv_path = split_csv_path
+        self.protocol = protocol
+        self.exposure_info = get_category_exposure_classification("visa", category)
 
-        samples, protocol, split_meta = self._load_samples(
+        samples, proto_name, split_meta = self._load_samples(
             root_dir=root_dir,
             category=category,
             val_ratio=val_ratio,
             tuning_ratio=tuning_ratio,
+            selection_ratio=selection_ratio,
+            risk_audit_ratio=risk_audit_ratio,
             seed=seed,
-            split_csv_path=split_csv_path
+            split_csv_path=split_csv_path,
+            protocol=protocol,
         )
-        self.split_protocol = protocol
+        self.split_protocol = proto_name
         self.split_metadata = split_meta
 
-        filtered = [s for s in samples if s.split == split]
-        if not filtered and samples:
-            # Fallback for backwards compatibility if split is requested as 'test' but tuning used
-            if split == "test":
-                filtered = [s for s in samples if s.split in ("test", "val_tuning")]
+        # Enforce zero cross-partition overlap at load time
+        parts: Dict[str, List[ImageSample]] = {}
+        for s in samples:
+            parts.setdefault(s.split, []).append(s)
+        validate_no_partition_leakage(parts, check_content_hash=False)
 
+        filtered = [s for s in samples if s.split == split]
         super().__init__(filtered, image_size=image_size, is_training=(split == "train"))
 
     @classmethod
@@ -102,8 +118,11 @@ class VisADataset(BaseAnomalyDataset):
         category: str,
         val_ratio: float = 0.20,
         tuning_ratio: float = 0.20,
+        selection_ratio: float = 0.15,
+        risk_audit_ratio: float = 0.0,
         seed: int = 42,
-        split_csv_path: Optional[str] = None
+        split_csv_path: Optional[str] = None,
+        protocol: str = "4partition",
     ) -> Tuple[List[ImageSample], str, Dict[str, Any]]:
         cat_dir = os.path.join(root_dir, category)
         if not os.path.exists(cat_dir) and not os.path.exists(root_dir):
@@ -118,7 +137,10 @@ class VisADataset(BaseAnomalyDataset):
                 category=category,
                 val_ratio=val_ratio,
                 tuning_ratio=tuning_ratio,
-                seed=seed
+                selection_ratio=selection_ratio,
+                risk_audit_ratio=risk_audit_ratio,
+                seed=seed,
+                protocol=protocol,
             )
         else:
             return cls._load_from_folder_structure(
@@ -137,7 +159,10 @@ class VisADataset(BaseAnomalyDataset):
         category: str,
         val_ratio: float = 0.20,
         tuning_ratio: float = 0.20,
-        seed: int = 42
+        selection_ratio: float = 0.15,
+        risk_audit_ratio: float = 0.0,
+        seed: int = 42,
+        protocol: str = "4partition",
     ) -> Tuple[List[ImageSample], str, Dict[str, Any]]:
         """Parses official VisA split CSV and validates integrity."""
         logger.info(f"Parsing official VisA split CSV: {csv_path} for category '{category}'")
@@ -216,88 +241,109 @@ class VisADataset(BaseAnomalyDataset):
                     else:
                         raw_test_normal.append((abs_img, abs_mask))
 
-        # Deterministic 4-partition assignment
-        # Normal train -> train vs val_calibration
-        raw_train_normal = sorted(raw_train_normal, key=lambda x: x[0])
-        n_val_cal = max(1, int(len(raw_train_normal) * val_ratio)) if len(raw_train_normal) >= 4 else (1 if len(raw_train_normal) >= 2 else 0)
-        cal_items = set(raw_train_normal[:n_val_cal])
+        # Deterministic seeded stratified partition assignment (no filename-order bias!)
+        is_v8_split = protocol in ("5partition", "6partition")
+        proto_tag = (
+            f"official_visa_split_csv_v8_{protocol}" if is_v8_split else "official_visa_split_csv"
+        )
 
-        for p, m in raw_train_normal:
-            with Image.open(p) as img:
-                w, h = img.size
-            img_id = os.path.splitext(os.path.basename(p))[0]
-            sp = "val_calibration" if (p, m) in cal_items else "train"
-            samples.append(ImageSample(
-                image_path=p,
-                mask_path=m,
-                category=category,
-                split=sp,
-                is_anomaly=False,
-                defect_type="normal",
-                width=w,
-                height=h,
-                image_id=f"visa_{category}_{sp}_{img_id}",
-                split_protocol="official_visa_split_csv"
-            ))
+        # Normal train -> train vs val_calibration (vs val_select normal in v8)
+        tr_ratios: Dict[str, float] = {
+            "val_calibration": max(0.05, val_ratio),
+            "train": max(0.20, 1.0 - val_ratio),
+        }
+        tr_parts = deterministic_stratified_split(raw_train_normal, tr_ratios, seed=seed, key_fn=lambda x: x[0])
+        for sp, items in tr_parts.items():
+            for p, m in items:
+                with Image.open(p) as img:
+                    w, h = img.size
+                img_id = os.path.splitext(os.path.basename(p))[0]
+                samples.append(ImageSample(
+                    image_path=p,
+                    mask_path=m,
+                    category=category,
+                    split=sp,
+                    is_anomaly=False,
+                    defect_type="normal",
+                    width=w,
+                    height=h,
+                    image_id=f"visa_{category}_{sp}_{img_id}",
+                    split_protocol=proto_tag,
+                ))
 
-        # Normal test -> val_tuning vs test
-        raw_test_normal = sorted(raw_test_normal, key=lambda x: x[0])
-        n_tune_norm = max(1, int(len(raw_test_normal) * tuning_ratio)) if len(raw_test_normal) >= 4 else (1 if len(raw_test_normal) >= 2 else 0)
-        tune_norm_items = set(raw_test_normal[:n_tune_norm])
+        # Test normal & anomaly -> seeded stratified split into val_select / val_tuning / val_risk_audit / test
+        def _build_eval_ratios() -> Dict[str, float]:
+            if protocol == "5partition":
+                r_sel = max(0.0, selection_ratio)
+                r_tune = max(0.0, tuning_ratio)
+                r_test = max(0.20, 1.0 - r_sel - r_tune)
+                return {"val_select": r_sel, "val_tuning": r_tune, "test": r_test}
+            if protocol == "6partition":
+                r_sel = max(0.0, selection_ratio)
+                r_tune = max(0.0, tuning_ratio)
+                r_audit = max(0.0, risk_audit_ratio)
+                r_test = max(0.20, 1.0 - r_sel - r_tune - r_audit)
+                out = {"val_select": r_sel, "val_tuning": r_tune, "test": r_test}
+                if r_audit > 0.0:
+                    out["val_risk_audit"] = r_audit
+                return out
+            r_tune = max(0.0, tuning_ratio)
+            return {"val_tuning": r_tune, "test": max(0.20, 1.0 - r_tune)}
 
-        for p, m in raw_test_normal:
-            with Image.open(p) as img:
-                w, h = img.size
-            img_id = os.path.splitext(os.path.basename(p))[0]
-            sp = "val_tuning" if (p, m) in tune_norm_items else "test"
-            samples.append(ImageSample(
-                image_path=p,
-                mask_path=m,
-                category=category,
-                split=sp,
-                is_anomaly=False,
-                defect_type="normal",
-                width=w,
-                height=h,
-                image_id=f"visa_{category}_{sp}_{img_id}",
-                split_protocol="official_visa_split_csv"
-            ))
+        eval_ratios = _build_eval_ratios()
+        # Keep non-zero partitions only
+        eval_ratios = {k: v for k, v in eval_ratios.items() if v > 0.0}
 
-        # Anomaly test -> val_tuning vs test
-        raw_test_anomaly = sorted(raw_test_anomaly, key=lambda x: x[0])
-        n_tune_anom = max(1, int(len(raw_test_anomaly) * tuning_ratio)) if len(raw_test_anomaly) >= 4 else (1 if len(raw_test_anomaly) >= 2 else 0)
-        tune_anom_items = set(raw_test_anomaly[:n_tune_anom])
+        norm_eval_parts = deterministic_stratified_split(raw_test_normal, eval_ratios, seed=seed + 101, key_fn=lambda x: x[0])
+        for sp, items in norm_eval_parts.items():
+            for p, m in items:
+                with Image.open(p) as img:
+                    w, h = img.size
+                img_id = os.path.splitext(os.path.basename(p))[0]
+                samples.append(ImageSample(
+                    image_path=p,
+                    mask_path=m,
+                    category=category,
+                    split=sp,
+                    is_anomaly=False,
+                    defect_type="normal",
+                    width=w,
+                    height=h,
+                    image_id=f"visa_{category}_{sp}_normal_{img_id}",
+                    split_protocol=proto_tag,
+                ))
 
-        for p, m in raw_test_anomaly:
-            with Image.open(p) as img:
-                w, h = img.size
-            img_id = os.path.splitext(os.path.basename(p))[0]
-            sp = "val_tuning" if (p, m) in tune_anom_items else "test"
-            samples.append(ImageSample(
-                image_path=p,
-                mask_path=m,
-                category=category,
-                split=sp,
-                is_anomaly=True,
-                defect_type="anomaly",
-                width=w,
-                height=h,
-                image_id=f"visa_{category}_{sp}_anomaly_{img_id}",
-                split_protocol="official_visa_split_csv"
-            ))
+        anom_eval_parts = deterministic_stratified_split(raw_test_anomaly, eval_ratios, seed=seed + 202, key_fn=lambda x: x[0])
+        for sp, items in anom_eval_parts.items():
+            for p, m in items:
+                with Image.open(p) as img:
+                    w, h = img.size
+                img_id = os.path.splitext(os.path.basename(p))[0]
+                samples.append(ImageSample(
+                    image_path=p,
+                    mask_path=m,
+                    category=category,
+                    split=sp,
+                    is_anomaly=True,
+                    defect_type="anomaly",
+                    width=w,
+                    height=h,
+                    image_id=f"visa_{category}_{sp}_anomaly_{img_id}",
+                    split_protocol=proto_tag,
+                ))
 
         meta = {
-            "protocol": "official_visa_split_csv",
+            "protocol": proto_tag,
             "csv_path": csv_path,
+            "seed": seed,
             "total_samples": len(samples),
             "split_counts": {
-                "train": sum(1 for s in samples if s.split == "train"),
-                "val_calibration": sum(1 for s in samples if s.split == "val_calibration"),
-                "val_tuning": sum(1 for s in samples if s.split == "val_tuning"),
-                "test": sum(1 for s in samples if s.split == "test")
-            }
+                sp: sum(1 for s in samples if s.split == sp)
+                for sp in ("train", "val_select", "val_calibration", "val_tuning", "val_risk_audit", "test")
+            },
+            "exposure": get_category_exposure_classification("visa", category),
         }
-        return samples, "official_visa_split_csv", meta
+        return samples, proto_tag, meta
 
     @classmethod
     def _load_from_folder_structure(
