@@ -1,8 +1,8 @@
-# VISTA-VLM V8.0: Vision Intelligence through Spatial and Textual Alignment
+# VISTA-VLM V8.1: Vision Intelligence through Spatial and Textual Alignment
 
 [![CI](https://github.com/ASstyles/VISTA-VLM/actions/workflows/ci.yml/badge.svg)](https://github.com/ASstyles/VISTA-VLM/actions)
-[![Version](https://img.shields.io/badge/version-8.0.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.14-blue.svg)](https://www.python.org/)
+[![Version](https://img.shields.io/badge/version-8.1.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
+[![Python 3.10-3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0%2B-red.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Safety: Advisory Only](https://img.shields.io/badge/Safety-Non--Safety%20Advisory%20Only-yellow.svg)](docs/SAFETY_OPERATIONS.md)
@@ -10,7 +10,30 @@
 An open-source, reproducible industrial visual anomaly detection, dense spatial localization, and multimodal verification platform built to run safely on consumer 4 GB VRAM laptops (RTX 2050) and CPU fallback.
 
 > [!CAUTION]
-> **Functional Safety Mandate:** VISTA-VLM V8.0 is strictly **non-safety-related advisory quality inspection software**. No SIL (IEC 61508) or PL (ISO 13849-1) certification is claimed or implied. It must **never** replace physical E-Stops, light curtains, or certified safety interlocks. See [`docs/SAFETY_OPERATIONS.md`](docs/SAFETY_OPERATIONS.md).
+> **Functional Safety Mandate:** VISTA-VLM V8.1 is strictly **non-safety-related advisory quality inspection software**. No SIL (IEC 61508) or PL (ISO 13849-1) certification is claimed or implied. It must **never** replace physical E-Stops, light curtains, or certified safety interlocks. See [`docs/SAFETY_OPERATIONS.md`](docs/SAFETY_OPERATIONS.md).
+
+---
+
+## What Changed in V8.1
+
+- **Root-Cause Gradient & Localization Overhaul (`vista_vlm/models/vista_model.py`, `tracks.py`):** Fixed V8.0's stalled Track B loss (`1.495 → 1.491`) by supervising `neural_map` / `pixel_logits` directly (no longer fighting a detached memory-bank baseline), adding per-positive-image **`FocalTverskyLoss`**, returning explicit `memory_guide_map` (fixing lossy inverse subtraction), upgrading `HighResRGBSkipEncoder` to fuse **both** `H/4` and `H/2` + Sobel edge magnitude, adding **`CategoryConditioningFiLM`** for unified 12-category training, **`LoRALinear`** adapters, **`AdaptiveROIRefiner`** coarse-to-fine zoom inference, and **`VISTATinyStudent`** knowledge distillation.
+- **Zero-Cost Cloud Training Infrastructure (`vista_vlm/cloud/`, `scripts/cloud/`, `notebooks/cloud/`):** Added hardware discovery (Colab G4 Blackwell BF16, Kaggle T4/T4x2 FP16, RTX 2050 4 GB, CPU), Windows-safe atomic resumable `.ckpt` persistence (`last.ckpt`, `best.ckpt`, optimizer/scheduler/scaler/RNG/manifest state), 8 cloud CLI scripts, and syntax-verified executable Kaggle & Colab G4 notebooks.
+- **Forensic V8.0 Integrity Fixes:** Fixed `is_git_dirty()` to detect untracked files, removed hardcoded Windows cache paths from `scripts/run_v8_0_experiments.py`, aligned advertised Python versions to CI (`3.10 | 3.11 | 3.12`), added `*.ckpt` / `scratch/` to `.gitignore`, and removed silent fake offline bounding boxes from Studio (`App.tsx`).
+- **Tiny-Defect Synthetic Augmentation (`vista_vlm/data/synthetic.py`):** Added sub-0.1% `generate_tiny_defect_mask()` (pinholes, micro-scratches, tiny chips) and self-CutPaste strictly for training.
+- **API & Studio V8.1:** Added `GET /tracks`, `precision_mode` metadata, expanded Studio category dropdown to all 12 VisA classes, and honest `ERROR` / `MODEL_UNAVAILABLE` offline handling.
+
+### V8.1 Headline Real VisA Results (12 Categories, 5-Partition Protocol)
+
+| Model | Image AUROC | Pixel AUROC | AUPRO | IoU | Dice | FAR | Tiny Recall (`<0.1%`) | FP Regions |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **V8.1 `VISTA-Memory + Adaptive ROI + CC`** | **`0.9623`** | **`0.9866`** | **`0.9536`** ✅ | **`0.3569`** | **`0.5143`** | **`4.47%`** ✅ | `52.26%` | **`983`** (-68%) |
+| V8.1 `VISTA-Memory + Adaptive ROI` | `0.9623` | `0.9862` | `0.9536` ✅ | `0.3568` | `0.5142` | `4.47%` ✅ | **`52.81%`** | `1,397` (-55%) |
+| V8.1 `VISTA-Memory Global` | `0.9545` | `0.9846` | `0.9379` | `0.3221` | `0.4705` | `5.54%` | `48.78%` | `3,092` |
+| V8.0 `VISTA-Memory` (baseline) | `0.9538` | `0.9842` | `0.9372` | `0.3226` | `0.4734` | `5.68%` | `46.90%` | `2,304` |
+| **V8.1 Unified 12-Cat `VISTA-Full` (3-seed FPN+FiLM)** | `0.9183 ± 0.0044` | `0.9046` | `0.8618` | `0.2084` | `0.3449` | — | `39.4%` | — |
+| V8.1 Unified `lora_r8_fixed` (49,152 LoRA, val) | `0.8802` (val) | `0.9874` (val) | `0.9177` (val) | `0.2749` (val) | `0.4313` (val) | — | `41.7%` (val) | — |
+
+See the complete 25-report V8.1 research suite under [`reports/`](reports/) starting with [`V8_1_FINAL_VERIFICATION.md`](reports/V8_1_FINAL_VERIFICATION.md).
 
 ---
 

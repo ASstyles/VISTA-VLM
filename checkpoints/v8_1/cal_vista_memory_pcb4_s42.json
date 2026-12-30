@@ -1,0 +1,6 @@
+{
+  "category": "pcb4",
+  "threshold_global": 1.400810718536377,
+  "threshold_roi": 1.5398752689361572,
+  "roi_trigger_tau": 1.3365119695663452
+}

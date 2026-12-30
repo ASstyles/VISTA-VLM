@@ -1,0 +1,58 @@
+{
+  "run_name": "lora_r8_fixed_fpn_catcond",
+  "seed": 42,
+  "categories": [
+    "candle",
+    "capsules",
+    "cashew",
+    "chewinggum",
+    "fryum",
+    "macaroni1",
+    "macaroni2",
+    "pcb1",
+    "pcb2",
+    "pcb3",
+    "pcb4",
+    "pipe_fryum"
+  ],
+  "epochs_completed": 6,
+  "best_epoch": 3,
+  "best_val_metrics": {
+    "epoch": 3,
+    "val_loss": 1.56969,
+    "val_loss_seg": 0.91434,
+    "val_loss_image": 0.67546,
+    "val_macro_image_auroc": 0.8802,
+    "val_pooled_image_auroc": 0.8546,
+    "val_pixel_auroc": 0.9874,
+    "val_aupro": 0.9177,
+    "val_iou": 0.2749,
+    "val_dice": 0.4313,
+    "val_tiny_recall": 0.4167,
+    "val_tiny_iou": 0.026,
+    "val_composite": 0.8001,
+    "learned_memory_gate": 0.448
+  },
+  "trainable_params": 2152070,
+  "peak_vram_mb": 450.96,
+  "total_duration_s": 481.31,
+  "device": "cuda",
+  "amp_dtype": "bf16",
+  "split_guard": {
+    "experiment_id": "lora_r8_fixed_fpn_catcond_s42",
+    "partition_counts": {
+      "train": 144,
+      "val_select": 96
+    },
+    "access_log": [
+      {
+        "timestamp": "2026-12-30T14:35:12Z",
+        "partition": "val_select",
+        "purpose": "architecture_selection"
+      }
+    ],
+    "test_accessed": false
+  },
+  "best_ckpt_sha256": "0c412e8720be710ae0abb683874aa92c0b6e07efc89668e197ca41eae2385b14",
+  "last_ckpt_sha256": "39c93bbd6a6259470d4f633c675b2a183aede4cf01185f69c5912e9de07c89a8"
+}

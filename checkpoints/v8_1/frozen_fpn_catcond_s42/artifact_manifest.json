@@ -1,0 +1,24 @@
+{
+  "schema_version": "8.1.0",
+  "created_at": "2026-12-30T12:01:28Z",
+  "source_commit": "f9b942394851bb5daf38c51e3ea4053945805228",
+  "git_dirty": true,
+  "files": {
+    "best.ckpt": {
+      "size_bytes": 119823966,
+      "sha256": "ce8b60a229ab8c5a43187ac7cc629d203e0b40e4239295ce5d44fc50aaa4a0f8"
+    },
+    "last.ckpt": {
+      "size_bytes": 119823966,
+      "sha256": "9baf94a865cd3be9f6c18d8d6ff5bc01acb9011712e5de7a0c300e2f29c8cedb"
+    },
+    "training_history.json": {
+      "size_bytes": 2205,
+      "sha256": "9423d539d27df52a70e4d389b3cc1793380f518f6dae9840af74c233da08a2c4"
+    }
+  },
+  "extra": {
+    "run": "frozen_fpn_catcond_s42",
+    "best_epoch": 5
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "category": "cashew",
+  "threshold_global": 1.3887238502502441,
+  "threshold_roi": 1.534510850906372,
+  "roi_trigger_tau": 1.314771294593811
+}

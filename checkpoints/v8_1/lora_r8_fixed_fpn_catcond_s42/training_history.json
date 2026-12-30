@@ -1,0 +1,90 @@
+{
+  "run_name": "lora_r8_fixed_fpn_catcond",
+  "seed": 42,
+  "epochs": [
+    {
+      "epoch": 1,
+      "global_step": 18,
+      "train_loss": 2.3336,
+      "train_loss_seg": 1.683,
+      "train_loss_image": 0.64438,
+      "train_loss_boundary": 0.02472,
+      "train_loss_focal_tversky": 0.65709,
+      "grad_norm_mean": 0.7837,
+      "grad_norm_max": 1.7333,
+      "lr": 0.0005,
+      "learned_memory_gate": 0.4498,
+      "duration_s": 59.03
+    },
+    {
+      "epoch": 2,
+      "global_step": 36,
+      "train_loss": 1.9409,
+      "train_loss_seg": 1.31899,
+      "train_loss_image": 0.61359,
+      "train_loss_boundary": 0.00769,
+      "train_loss_focal_tversky": 0.47447,
+      "grad_norm_mean": 2.3394,
+      "grad_norm_max": 4.7244,
+      "lr": 0.0004546,
+      "learned_memory_gate": 0.4488,
+      "duration_s": 74.87
+    },
+    {
+      "epoch": 3,
+      "global_step": 54,
+      "train_loss": 1.49666,
+      "train_loss_seg": 0.85863,
+      "train_loss_image": 0.64436,
+      "train_loss_boundary": 0.00404,
+      "train_loss_focal_tversky": 0.40996,
+      "grad_norm_mean": 1.6117,
+      "grad_norm_max": 4.3338,
+      "lr": 0.0003359,
+      "learned_memory_gate": 0.448,
+      "duration_s": 81.39
+    },
+    {
+      "epoch": 4,
+      "global_step": 72,
+      "train_loss": 1.53475,
+      "train_loss_seg": 0.91186,
+      "train_loss_image": 0.61868,
+      "train_loss_boundary": 0.00482,
+      "train_loss_focal_tversky": 0.42781,
+      "grad_norm_mean": 2.0463,
+      "grad_norm_max": 7.0081,
+      "lr": 0.0001891,
+      "learned_memory_gate": 0.4473,
+      "duration_s": 85.44
+    },
+    {
+      "epoch": 5,
+      "global_step": 90,
+      "train_loss": 1.47209,
+      "train_loss_seg": 0.84897,
+      "train_loss_image": 0.6202,
+      "train_loss_boundary": 0.00386,
+      "train_loss_focal_tversky": 0.39573,
+      "grad_norm_mean": 1.2816,
+      "grad_norm_max": 5.3461,
+      "lr": 7.04e-05,
+      "learned_memory_gate": 0.4468,
+      "duration_s": 87.66
+    },
+    {
+      "epoch": 6,
+      "global_step": 108,
+      "train_loss": 1.58003,
+      "train_loss_seg": 0.95948,
+      "train_loss_image": 0.61547,
+      "train_loss_boundary": 0.00464,
+      "train_loss_focal_tversky": 0.46486,
+      "grad_norm_mean": 1.6448,
+      "grad_norm_max": 5.6197,
+      "lr": 2.5e-05,
+      "learned_memory_gate": 0.4466,
+      "duration_s": 87.69
+    }
+  ]
+}

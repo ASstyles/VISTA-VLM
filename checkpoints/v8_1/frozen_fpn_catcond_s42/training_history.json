@@ -1,0 +1,83 @@
+{
+  "run": "frozen_fpn_catcond_s42",
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 2.30587,
+      "train_loss_seg": 1.63724,
+      "train_loss_image": 0.67994,
+      "train_loss_ftv": 0.60427,
+      "val_loss": 2.09482,
+      "val_macro_image_auroc": 0.776,
+      "grad_norm_mean": 1.0532,
+      "learned_memory_gate": 0.4503,
+      "duration_s": 64.12,
+      "is_best": true
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.63306,
+      "train_loss_seg": 1.00109,
+      "train_loss_image": 0.63432,
+      "train_loss_ftv": 0.40684,
+      "val_loss": 1.60505,
+      "val_macro_image_auroc": 0.8698,
+      "grad_norm_mean": 2.4438,
+      "learned_memory_gate": 0.4495,
+      "duration_s": 79.28,
+      "is_best": true
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.54346,
+      "train_loss_seg": 0.9059,
+      "train_loss_image": 0.64394,
+      "train_loss_ftv": 0.44248,
+      "val_loss": 1.59709,
+      "val_macro_image_auroc": 0.8698,
+      "grad_norm_mean": 1.5112,
+      "learned_memory_gate": 0.449,
+      "duration_s": 76.03,
+      "is_best": false
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.50799,
+      "train_loss_seg": 0.88281,
+      "train_loss_image": 0.62281,
+      "train_loss_ftv": 0.41513,
+      "val_loss": 1.56763,
+      "val_macro_image_auroc": 0.8958,
+      "grad_norm_mean": 1.5197,
+      "learned_memory_gate": 0.4482,
+      "duration_s": 78.01,
+      "is_best": true
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.64723,
+      "train_loss_seg": 1.02681,
+      "train_loss_image": 0.61581,
+      "train_loss_ftv": 0.49817,
+      "val_loss": 1.65808,
+      "val_macro_image_auroc": 0.9115,
+      "grad_norm_mean": 1.7081,
+      "learned_memory_gate": 0.4482,
+      "duration_s": 74.73,
+      "is_best": true
+    },
+    {
+      "epoch": 6,
+      "train_loss": 1.57039,
+      "train_loss_seg": 0.95974,
+      "train_loss_image": 0.59871,
+      "train_loss_ftv": 0.43547,
+      "val_loss": 1.54695,
+      "val_macro_image_auroc": 0.9062,
+      "grad_norm_mean": 1.9052,
+      "learned_memory_gate": 0.448,
+      "duration_s": 72.6,
+      "is_best": false
+    }
+  ]
+}

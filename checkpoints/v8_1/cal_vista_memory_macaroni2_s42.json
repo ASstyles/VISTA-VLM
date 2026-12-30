@@ -1,0 +1,6 @@
+{
+  "category": "macaroni2",
+  "threshold_global": 1.353454351425171,
+  "threshold_roi": 1.4041979312896729,
+  "roi_trigger_tau": 1.3211978673934937
+}

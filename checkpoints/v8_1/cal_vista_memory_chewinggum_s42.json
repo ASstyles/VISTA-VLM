@@ -1,0 +1,6 @@
+{
+  "category": "chewinggum",
+  "threshold_global": 1.4131182432174683,
+  "threshold_roi": 1.538604974746704,
+  "roi_trigger_tau": 1.3484306335449219
+}

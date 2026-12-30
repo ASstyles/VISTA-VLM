@@ -1,0 +1,123 @@
+{
+  "schema_version": "8.1.0",
+  "timestamp": "2026-12-30T13:29:49Z",
+  "device": "cpu",
+  "environment": {
+    "timestamp": "2026-12-30T13:29:48Z",
+    "runtime_type": "local",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "os": "Windows",
+    "python_version": "3.12.16",
+    "torch_version": "2.6.0+cu124",
+    "cuda_available": true,
+    "cuda_version": "12.4",
+    "cudnn_version": 90100,
+    "driver_version": "610.91",
+    "gpu_count": 1,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 2050",
+        "compute_capability": "8.6",
+        "vram_total_gb": 4.0,
+        "vram_total_mb": 4095.5,
+        "multi_processor_count": 16,
+        "bf16_native": true,
+        "is_blackwell": false,
+        "is_t4": false,
+        "is_rtx_2050": true
+      }
+    ],
+    "vram_note": "Single GPU or CPU environment.",
+    "precision_support": {
+      "fp32": true,
+      "fp16": true,
+      "bf16": true,
+      "tf32": true
+    },
+    "cpu_count": 12,
+    "ram_total_gb": 15.65,
+    "ram_available_gb": 4.5,
+    "disk_total_gb": 475.6,
+    "disk_free_gb": 58.04,
+    "persistent_artifact_dir": "C:\\Users\\avira\\Desktop\\VISTA-VLM\\checkpoints\\v8_1",
+    "session_limits_note": "Local machine; persistent filesystem.",
+    "git_commit": "f9b942394851bb5daf38c51e3ea4053945805228",
+    "git_dirty": true
+  },
+  "batch_size": 1,
+  "preprocessing_518_png": {
+    "mean_ms": 16.8,
+    "std_ms": 1.84,
+    "p50_ms": 16.42,
+    "p95_ms": 19.75,
+    "p99_ms": 19.88,
+    "min_ms": 13.72,
+    "max_ms": 19.91,
+    "fps": 59.54
+  },
+  "track_a_vista_memory": {
+    "sdpa_fp32_cs4000_3nn": {
+      "cold_start_ms": 641.99,
+      "mean_ms": 579.45,
+      "std_ms": 43.25,
+      "p50_ms": 586.93,
+      "p95_ms": 649.74,
+      "p99_ms": 661.58,
+      "min_ms": 507.71,
+      "max_ms": 664.54,
+      "fps": 1.73,
+      "warmup_iters": 5,
+      "measured_iters": 20,
+      "process_rss_mb": 829.27
+    },
+    "adaptive_roi_1crop_worst_case": {
+      "cold_start_ms": 1297.96,
+      "mean_ms": 1178.89,
+      "std_ms": 80.11,
+      "p50_ms": 1167.77,
+      "p95_ms": 1318.05,
+      "p99_ms": 1405.23,
+      "min_ms": 1093.79,
+      "max_ms": 1427.02,
+      "fps": 0.85,
+      "warmup_iters": 5,
+      "measured_iters": 20,
+      "process_rss_mb": 842.71
+    },
+    "end_to_end_est_p95_ms": 669.49
+  },
+  "track_b_vista_full_v8_1": {
+    "fp32_fpn_catcond": {
+      "cold_start_ms": 681.12,
+      "mean_ms": 667.37,
+      "std_ms": 44.51,
+      "p50_ms": 670.13,
+      "p95_ms": 727.7,
+      "p99_ms": 750.24,
+      "min_ms": 573.85,
+      "max_ms": 755.87,
+      "fps": 1.5,
+      "warmup_iters": 5,
+      "measured_iters": 20,
+      "process_rss_mb": 956.59
+    }
+  },
+  "distilled_student": {
+    "fp32_518": {
+      "cold_start_ms": 54.56,
+      "mean_ms": 47.06,
+      "std_ms": 4.36,
+      "p50_ms": 46.04,
+      "p95_ms": 52.76,
+      "p99_ms": 59.14,
+      "min_ms": 41.27,
+      "max_ms": 60.74,
+      "fps": 21.25,
+      "warmup_iters": 5,
+      "measured_iters": 20,
+      "process_rss_mb": 876.92,
+      "parameters": 176162
+    }
+  }
+}
