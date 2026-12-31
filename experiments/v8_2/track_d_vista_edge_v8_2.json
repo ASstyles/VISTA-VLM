@@ -1,0 +1,1753 @@
+{
+  "schema_version": "8.2.0",
+  "canonical_test_count": 480,
+  "canonical_test_ids_sha256": "e1ad8a3c610d88d6066063f6e673aa94eabe98aed932556ce39230fb748b3f42",
+  "models": {
+    "stfpm_mobilenet_v3_small_256": {
+      "num_epochs": 20,
+      "train_samples_per_cat": 80,
+      "provenance": {
+        "track_id": "VISTA-Edge",
+        "artifact_type": "stfpm_distilled_student",
+        "backbone": "mobilenet_v3_small",
+        "license": "BSD-3-Clause (torchvision official ImageNet-1K)",
+        "weights_status": "teacher_pretrained_imagenet1k_mobilenet_v3_small",
+        "teacher_params": 190520,
+        "student_params": 190520,
+        "trainable_params": 190520
+      },
+      "duration_s": 213.49,
+      "summary": {
+        "macro": {
+          "image_auroc": 0.6467,
+          "image_auroc_std": 0.1623,
+          "image_ap": 0.6727,
+          "image_ap_std": 0.1347,
+          "pixel_auroc": 0.9387,
+          "pixel_auroc_std": 0.0484,
+          "pixel_ap": 0.0811,
+          "pixel_ap_std": 0.1036,
+          "aupro": 0.7437,
+          "aupro_std": 0.1498,
+          "iou": 0.0401,
+          "iou_std": 0.0325,
+          "dice": 0.0754,
+          "dice_std": 0.059,
+          "far": 0.2042,
+          "far_std": 0.1089
+        },
+        "defect_size": {
+          "tiny (<0.1%)": {
+            "region_count": 565,
+            "missed_regions": 426,
+            "detection_recall": 0.2143,
+            "mean_iou": 0.0207,
+            "mean_dice": 0.032,
+            "mean_boundary_f1": 0.0641
+          },
+          "small (0.1-1%)": {
+            "region_count": 189,
+            "missed_regions": 80,
+            "detection_recall": 0.7091,
+            "mean_iou": 0.1203,
+            "mean_dice": 0.1883,
+            "mean_boundary_f1": 0.2433
+          },
+          "medium (1-5%)": {
+            "region_count": 25,
+            "missed_regions": 3,
+            "detection_recall": 0.9643,
+            "mean_iou": 0.2871,
+            "mean_dice": 0.4164,
+            "mean_boundary_f1": 0.2726
+          }
+        }
+      },
+      "bootstrap_cis_95": {
+        "image_auroc": {
+          "mean": 0.6467,
+          "std": 0.1623,
+          "ci_lower": 0.55,
+          "ci_upper": 0.7357,
+          "n_categories": 12
+        },
+        "pixel_auroc": {
+          "mean": 0.9387,
+          "std": 0.0484,
+          "ci_lower": 0.9087,
+          "ci_upper": 0.9618,
+          "n_categories": 12
+        },
+        "aupro": {
+          "mean": 0.7437,
+          "std": 0.1498,
+          "ci_lower": 0.6556,
+          "ci_upper": 0.8236,
+          "n_categories": 12
+        },
+        "iou": {
+          "mean": 0.0401,
+          "std": 0.0325,
+          "ci_lower": 0.0231,
+          "ci_upper": 0.0588,
+          "n_categories": 12
+        }
+      },
+      "per_category": {
+        "candle": {
+          "n_test": 40,
+          "image_auroc": 0.8125,
+          "image_ap": 0.7874,
+          "far": 0.25,
+          "pixel_auroc": 0.9095,
+          "pixel_ap": 0.0379,
+          "aupro": 0.7324,
+          "iou": 0.0229,
+          "dice": 0.0448,
+          "threshold": 0.9445,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.16673,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 24,
+              "detected_count": 0,
+              "missed_regions": 24,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 30
+            },
+            "small (0.1-1%)": {
+              "region_count": 15,
+              "detected_count": 1,
+              "missed_regions": 14,
+              "detection_recall": 0.2667,
+              "recall": 0.0667,
+              "mean_overlap": 0.0352,
+              "iou": 0.029,
+              "dice": 0.0445,
+              "boundary_f1": 0.0752,
+              "false_positive_regions_global": 30
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 30
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 30
+            }
+          }
+        },
+        "capsules": {
+          "n_test": 40,
+          "image_auroc": 0.55,
+          "image_ap": 0.5954,
+          "far": 0.15,
+          "pixel_auroc": 0.8062,
+          "pixel_ap": 0.0017,
+          "aupro": 0.4224,
+          "iou": 0.0021,
+          "dice": 0.0042,
+          "threshold": 0.7774,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.129426,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 9,
+              "detected_count": 2,
+              "missed_regions": 7,
+              "detection_recall": 0.4444,
+              "recall": 0.2222,
+              "mean_overlap": 0.232,
+              "iou": 0.0241,
+              "dice": 0.0449,
+              "boundary_f1": 0.0849,
+              "false_positive_regions_global": 1290
+            },
+            "small (0.1-1%)": {
+              "region_count": 11,
+              "detected_count": 7,
+              "missed_regions": 4,
+              "detection_recall": 0.7273,
+              "recall": 0.6364,
+              "mean_overlap": 0.4269,
+              "iou": 0.1045,
+              "dice": 0.1776,
+              "boundary_f1": 0.1993,
+              "false_positive_regions_global": 1290
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 1290
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 1290
+            }
+          }
+        },
+        "cashew": {
+          "n_test": 40,
+          "image_auroc": 0.71,
+          "image_ap": 0.7523,
+          "far": 0.35,
+          "pixel_auroc": 0.9785,
+          "pixel_ap": 0.1269,
+          "aupro": 0.9064,
+          "iou": 0.0982,
+          "dice": 0.1788,
+          "threshold": 0.9979,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.159238,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 10,
+              "detected_count": 1,
+              "missed_regions": 9,
+              "detection_recall": 0.1,
+              "recall": 0.1,
+              "mean_overlap": 0.0846,
+              "iou": 0.0663,
+              "dice": 0.0797,
+              "boundary_f1": 0.0958,
+              "false_positive_regions_global": 35
+            },
+            "small (0.1-1%)": {
+              "region_count": 19,
+              "detected_count": 8,
+              "missed_regions": 11,
+              "detection_recall": 0.4737,
+              "recall": 0.4211,
+              "mean_overlap": 0.1377,
+              "iou": 0.1119,
+              "dice": 0.1728,
+              "boundary_f1": 0.2374,
+              "false_positive_regions_global": 35
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 35
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 35
+            }
+          }
+        },
+        "chewinggum": {
+          "n_test": 40,
+          "image_auroc": 0.8025,
+          "image_ap": 0.8228,
+          "far": 0.4,
+          "pixel_auroc": 0.9725,
+          "pixel_ap": 0.1731,
+          "aupro": 0.7027,
+          "iou": 0.097,
+          "dice": 0.1769,
+          "threshold": 0.8081,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.133628,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 249,
+              "detected_count": 88,
+              "missed_regions": 161,
+              "detection_recall": 0.3534,
+              "recall": 0.3534,
+              "mean_overlap": 0.3326,
+              "iou": 0.0006,
+              "dice": 0.0012,
+              "boundary_f1": 0.0112,
+              "false_positive_regions_global": 100
+            },
+            "small (0.1-1%)": {
+              "region_count": 10,
+              "detected_count": 10,
+              "missed_regions": 0,
+              "detection_recall": 1.0,
+              "recall": 1.0,
+              "mean_overlap": 0.7443,
+              "iou": 0.2969,
+              "dice": 0.4117,
+              "boundary_f1": 0.2739,
+              "false_positive_regions_global": 100
+            },
+            "medium (1-5%)": {
+              "region_count": 11,
+              "detected_count": 11,
+              "missed_regions": 0,
+              "detection_recall": 1.0,
+              "recall": 1.0,
+              "mean_overlap": 0.8887,
+              "iou": 0.5149,
+              "dice": 0.6666,
+              "boundary_f1": 0.3562,
+              "false_positive_regions_global": 100
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 100
+            }
+          }
+        },
+        "fryum": {
+          "n_test": 40,
+          "image_auroc": 0.835,
+          "image_ap": 0.8505,
+          "far": 0.0,
+          "pixel_auroc": 0.9669,
+          "pixel_ap": 0.3812,
+          "aupro": 0.799,
+          "iou": 0.0366,
+          "dice": 0.0707,
+          "threshold": 0.7691,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.200671,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 38,
+              "detected_count": 19,
+              "missed_regions": 19,
+              "detection_recall": 0.5,
+              "recall": 0.5,
+              "mean_overlap": 0.4062,
+              "iou": 0.0144,
+              "dice": 0.0268,
+              "boundary_f1": 0.0613,
+              "false_positive_regions_global": 582
+            },
+            "small (0.1-1%)": {
+              "region_count": 17,
+              "detected_count": 16,
+              "missed_regions": 1,
+              "detection_recall": 0.9412,
+              "recall": 0.9412,
+              "mean_overlap": 0.6815,
+              "iou": 0.1161,
+              "dice": 0.201,
+              "boundary_f1": 0.2158,
+              "false_positive_regions_global": 582
+            },
+            "medium (1-5%)": {
+              "region_count": 1,
+              "detected_count": 1,
+              "missed_regions": 0,
+              "detection_recall": 1.0,
+              "recall": 1.0,
+              "mean_overlap": 1.0,
+              "iou": 0.3199,
+              "dice": 0.4847,
+              "boundary_f1": 0.1731,
+              "false_positive_regions_global": 582
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 582
+            }
+          }
+        },
+        "macaroni1": {
+          "n_test": 40,
+          "image_auroc": 0.2875,
+          "image_ap": 0.3952,
+          "far": 0.2,
+          "pixel_auroc": 0.9717,
+          "pixel_ap": 0.0134,
+          "aupro": 0.9065,
+          "iou": 0.0144,
+          "dice": 0.0283,
+          "threshold": 0.9306,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.217749,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 23,
+              "detected_count": 10,
+              "missed_regions": 13,
+              "detection_recall": 0.4783,
+              "recall": 0.4348,
+              "mean_overlap": 0.2406,
+              "iou": 0.0573,
+              "dice": 0.0946,
+              "boundary_f1": 0.2037,
+              "false_positive_regions_global": 396
+            },
+            "small (0.1-1%)": {
+              "region_count": 7,
+              "detected_count": 5,
+              "missed_regions": 2,
+              "detection_recall": 1.0,
+              "recall": 0.7143,
+              "mean_overlap": 0.1323,
+              "iou": 0.0885,
+              "dice": 0.1572,
+              "boundary_f1": 0.3965,
+              "false_positive_regions_global": 396
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 396
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 396
+            }
+          }
+        },
+        "macaroni2": {
+          "n_test": 40,
+          "image_auroc": 0.535,
+          "image_ap": 0.5918,
+          "far": 0.3,
+          "pixel_auroc": 0.9806,
+          "pixel_ap": 0.0053,
+          "aupro": 0.9036,
+          "iou": 0.0,
+          "dice": 0.0,
+          "threshold": 0.9589,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.213296,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 50,
+              "detected_count": 0,
+              "missed_regions": 50,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 102
+            },
+            "small (0.1-1%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 102
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 102
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 102
+            }
+          }
+        },
+        "pcb1": {
+          "n_test": 40,
+          "image_auroc": 0.555,
+          "image_ap": 0.5665,
+          "far": 0.25,
+          "pixel_auroc": 0.9245,
+          "pixel_ap": 0.0094,
+          "aupro": 0.607,
+          "iou": 0.0121,
+          "dice": 0.024,
+          "threshold": 0.924,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.171048,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 44,
+              "detected_count": 2,
+              "missed_regions": 42,
+              "detection_recall": 0.1136,
+              "recall": 0.0455,
+              "mean_overlap": 0.0487,
+              "iou": 0.0018,
+              "dice": 0.0035,
+              "boundary_f1": 0.024,
+              "false_positive_regions_global": 378
+            },
+            "small (0.1-1%)": {
+              "region_count": 20,
+              "detected_count": 8,
+              "missed_regions": 12,
+              "detection_recall": 0.45,
+              "recall": 0.4,
+              "mean_overlap": 0.1728,
+              "iou": 0.0939,
+              "dice": 0.1523,
+              "boundary_f1": 0.2221,
+              "false_positive_regions_global": 378
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 378
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 378
+            }
+          }
+        },
+        "pcb2": {
+          "n_test": 40,
+          "image_auroc": 0.7075,
+          "image_ap": 0.7375,
+          "far": 0.1,
+          "pixel_auroc": 0.9125,
+          "pixel_ap": 0.0299,
+          "aupro": 0.6185,
+          "iou": 0.0286,
+          "dice": 0.0555,
+          "threshold": 0.8592,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.165504,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 19,
+              "detected_count": 0,
+              "missed_regions": 19,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 587
+            },
+            "small (0.1-1%)": {
+              "region_count": 27,
+              "detected_count": 14,
+              "missed_regions": 13,
+              "detection_recall": 0.7407,
+              "recall": 0.5185,
+              "mean_overlap": 0.3111,
+              "iou": 0.1088,
+              "dice": 0.1752,
+              "boundary_f1": 0.2336,
+              "false_positive_regions_global": 587
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 587
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 587
+            }
+          }
+        },
+        "pcb3": {
+          "n_test": 40,
+          "image_auroc": 0.49,
+          "image_ap": 0.5252,
+          "far": 0.1,
+          "pixel_auroc": 0.9472,
+          "pixel_ap": 0.0446,
+          "aupro": 0.7687,
+          "iou": 0.0432,
+          "dice": 0.0828,
+          "threshold": 1.038,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.286226,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 8,
+              "detected_count": 0,
+              "missed_regions": 8,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 280
+            },
+            "small (0.1-1%)": {
+              "region_count": 18,
+              "detected_count": 12,
+              "missed_regions": 6,
+              "detection_recall": 0.8333,
+              "recall": 0.6667,
+              "mean_overlap": 0.2262,
+              "iou": 0.092,
+              "dice": 0.1588,
+              "boundary_f1": 0.2938,
+              "false_positive_regions_global": 280
+            },
+            "medium (1-5%)": {
+              "region_count": 6,
+              "detected_count": 5,
+              "missed_regions": 1,
+              "detection_recall": 1.0,
+              "recall": 0.8333,
+              "mean_overlap": 0.2012,
+              "iou": 0.167,
+              "dice": 0.2753,
+              "boundary_f1": 0.2093,
+              "false_positive_regions_global": 280
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 280
+            }
+          }
+        },
+        "pcb4": {
+          "n_test": 40,
+          "image_auroc": 0.84,
+          "image_ap": 0.802,
+          "far": 0.2,
+          "pixel_auroc": 0.9138,
+          "pixel_ap": 0.0596,
+          "aupro": 0.6282,
+          "iou": 0.0643,
+          "dice": 0.1207,
+          "threshold": 1.0413,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.271612,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 79,
+              "detected_count": 13,
+              "missed_regions": 66,
+              "detection_recall": 0.1646,
+              "recall": 0.1646,
+              "mean_overlap": 0.1248,
+              "iou": 0.0043,
+              "dice": 0.0081,
+              "boundary_f1": 0.0292,
+              "false_positive_regions_global": 463
+            },
+            "small (0.1-1%)": {
+              "region_count": 30,
+              "detected_count": 23,
+              "missed_regions": 7,
+              "detection_recall": 0.9,
+              "recall": 0.7667,
+              "mean_overlap": 0.3342,
+              "iou": 0.162,
+              "dice": 0.2462,
+              "boundary_f1": 0.2987,
+              "false_positive_regions_global": 463
+            },
+            "medium (1-5%)": {
+              "region_count": 7,
+              "detected_count": 5,
+              "missed_regions": 2,
+              "detection_recall": 0.8571,
+              "recall": 0.7143,
+              "mean_overlap": 0.2226,
+              "iou": 0.1464,
+              "dice": 0.2391,
+              "boundary_f1": 0.3517,
+              "false_positive_regions_global": 463
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 463
+            }
+          }
+        },
+        "pipe_fryum": {
+          "n_test": 40,
+          "image_auroc": 0.635,
+          "image_ap": 0.6461,
+          "far": 0.15,
+          "pixel_auroc": 0.9803,
+          "pixel_ap": 0.0902,
+          "aupro": 0.9291,
+          "iou": 0.0624,
+          "dice": 0.1175,
+          "threshold": 1.0449,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.198957,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 12,
+              "detected_count": 4,
+              "missed_regions": 8,
+              "detection_recall": 0.4167,
+              "recall": 0.3333,
+              "mean_overlap": 0.1611,
+              "iou": 0.08,
+              "dice": 0.125,
+              "boundary_f1": 0.2589,
+              "false_positive_regions_global": 128
+            },
+            "small (0.1-1%)": {
+              "region_count": 15,
+              "detected_count": 5,
+              "missed_regions": 10,
+              "detection_recall": 0.4667,
+              "recall": 0.3333,
+              "mean_overlap": 0.1702,
+              "iou": 0.1194,
+              "dice": 0.1745,
+              "boundary_f1": 0.2303,
+              "false_positive_regions_global": 128
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 128
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 128
+            }
+          }
+        }
+      }
+    },
+    "stfpm_resnet18_256": {
+      "num_epochs": 20,
+      "train_samples_per_cat": 80,
+      "provenance": {
+        "track_id": "VISTA-Edge",
+        "artifact_type": "stfpm_distilled_student",
+        "backbone": "resnet18",
+        "license": "BSD-3-Clause (torchvision official ImageNet-1K)",
+        "weights_status": "teacher_pretrained_imagenet1k_resnet18",
+        "teacher_params": 2782784,
+        "student_params": 2782784,
+        "trainable_params": 2782784
+      },
+      "duration_s": 848.99,
+      "summary": {
+        "macro": {
+          "image_auroc": 0.6517,
+          "image_auroc_std": 0.1805,
+          "image_ap": 0.696,
+          "image_ap_std": 0.1641,
+          "pixel_auroc": 0.9512,
+          "pixel_auroc_std": 0.0196,
+          "pixel_ap": 0.0713,
+          "pixel_ap_std": 0.0846,
+          "aupro": 0.7734,
+          "aupro_std": 0.0835,
+          "iou": 0.044,
+          "iou_std": 0.0582,
+          "dice": 0.0787,
+          "dice_std": 0.1003,
+          "far": 0.0958,
+          "far_std": 0.0628
+        },
+        "defect_size": {
+          "tiny (<0.1%)": {
+            "region_count": 565,
+            "missed_regions": 359,
+            "detection_recall": 0.2072,
+            "mean_iou": 0.0061,
+            "mean_dice": 0.0103,
+            "mean_boundary_f1": 0.0215
+          },
+          "small (0.1-1%)": {
+            "region_count": 189,
+            "missed_regions": 147,
+            "detection_recall": 0.3081,
+            "mean_iou": 0.0418,
+            "mean_dice": 0.0657,
+            "mean_boundary_f1": 0.0711
+          },
+          "medium (1-5%)": {
+            "region_count": 25,
+            "missed_regions": 3,
+            "detection_recall": 1.0,
+            "mean_iou": 0.3172,
+            "mean_dice": 0.4551,
+            "mean_boundary_f1": 0.2385
+          }
+        }
+      },
+      "bootstrap_cis_95": {
+        "image_auroc": {
+          "mean": 0.6517,
+          "std": 0.1805,
+          "ci_lower": 0.5554,
+          "ci_upper": 0.7517,
+          "n_categories": 12
+        },
+        "pixel_auroc": {
+          "mean": 0.9512,
+          "std": 0.0196,
+          "ci_lower": 0.939,
+          "ci_upper": 0.9614,
+          "n_categories": 12
+        },
+        "aupro": {
+          "mean": 0.7734,
+          "std": 0.0835,
+          "ci_lower": 0.7189,
+          "ci_upper": 0.8149,
+          "n_categories": 12
+        },
+        "iou": {
+          "mean": 0.044,
+          "std": 0.0582,
+          "ci_lower": 0.0152,
+          "ci_upper": 0.0785,
+          "n_categories": 12
+        }
+      },
+      "per_category": {
+        "candle": {
+          "n_test": 40,
+          "image_auroc": 0.5025,
+          "image_ap": 0.6093,
+          "far": 0.1,
+          "pixel_auroc": 0.9011,
+          "pixel_ap": 0.0107,
+          "aupro": 0.5621,
+          "iou": 0.0004,
+          "dice": 0.0007,
+          "threshold": 0.3824,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.053239,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 24,
+              "detected_count": 0,
+              "missed_regions": 24,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 9
+            },
+            "small (0.1-1%)": {
+              "region_count": 15,
+              "detected_count": 0,
+              "missed_regions": 15,
+              "detection_recall": 0.0667,
+              "recall": 0.0,
+              "mean_overlap": 0.0008,
+              "iou": 0.0008,
+              "dice": 0.0016,
+              "boundary_f1": 0.0133,
+              "false_positive_regions_global": 9
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 9
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 9
+            }
+          }
+        },
+        "capsules": {
+          "n_test": 40,
+          "image_auroc": 0.465,
+          "image_ap": 0.5816,
+          "far": 0.0,
+          "pixel_auroc": 0.9386,
+          "pixel_ap": 0.0055,
+          "aupro": 0.7822,
+          "iou": 0.0064,
+          "dice": 0.0128,
+          "threshold": 0.3504,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.063824,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 9,
+              "detected_count": 2,
+              "missed_regions": 7,
+              "detection_recall": 0.2222,
+              "recall": 0.2222,
+              "mean_overlap": 0.137,
+              "iou": 0.0254,
+              "dice": 0.0426,
+              "boundary_f1": 0.0923,
+              "false_positive_regions_global": 259
+            },
+            "small (0.1-1%)": {
+              "region_count": 11,
+              "detected_count": 3,
+              "missed_regions": 8,
+              "detection_recall": 0.2727,
+              "recall": 0.2727,
+              "mean_overlap": 0.1492,
+              "iou": 0.0763,
+              "dice": 0.1156,
+              "boundary_f1": 0.1398,
+              "false_positive_regions_global": 259
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 259
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 259
+            }
+          }
+        },
+        "cashew": {
+          "n_test": 40,
+          "image_auroc": 0.5075,
+          "image_ap": 0.5667,
+          "far": 0.15,
+          "pixel_auroc": 0.9414,
+          "pixel_ap": 0.0189,
+          "aupro": 0.7744,
+          "iou": 0.0167,
+          "dice": 0.0328,
+          "threshold": 0.5249,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.089379,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 10,
+              "detected_count": 1,
+              "missed_regions": 9,
+              "detection_recall": 0.1,
+              "recall": 0.1,
+              "mean_overlap": 0.0896,
+              "iou": 0.0309,
+              "dice": 0.0473,
+              "boundary_f1": 0.0553,
+              "false_positive_regions_global": 4
+            },
+            "small (0.1-1%)": {
+              "region_count": 19,
+              "detected_count": 0,
+              "missed_regions": 19,
+              "detection_recall": 0.0526,
+              "recall": 0.0,
+              "mean_overlap": 0.0038,
+              "iou": 0.0022,
+              "dice": 0.0043,
+              "boundary_f1": 0.0112,
+              "false_positive_regions_global": 4
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 4
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 4
+            }
+          }
+        },
+        "chewinggum": {
+          "n_test": 40,
+          "image_auroc": 0.885,
+          "image_ap": 0.919,
+          "far": 0.0,
+          "pixel_auroc": 0.9789,
+          "pixel_ap": 0.2255,
+          "aupro": 0.7006,
+          "iou": 0.0779,
+          "dice": 0.1446,
+          "threshold": 0.3374,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.073056,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 249,
+              "detected_count": 127,
+              "missed_regions": 122,
+              "detection_recall": 0.51,
+              "recall": 0.51,
+              "mean_overlap": 0.4963,
+              "iou": 0.0003,
+              "dice": 0.0006,
+              "boundary_f1": 0.0046,
+              "false_positive_regions_global": 36
+            },
+            "small (0.1-1%)": {
+              "region_count": 10,
+              "detected_count": 8,
+              "missed_regions": 2,
+              "detection_recall": 0.8,
+              "recall": 0.8,
+              "mean_overlap": 0.7606,
+              "iou": 0.1337,
+              "dice": 0.1981,
+              "boundary_f1": 0.0475,
+              "false_positive_regions_global": 36
+            },
+            "medium (1-5%)": {
+              "region_count": 11,
+              "detected_count": 11,
+              "missed_regions": 0,
+              "detection_recall": 1.0,
+              "recall": 1.0,
+              "mean_overlap": 0.9945,
+              "iou": 0.2505,
+              "dice": 0.3769,
+              "boundary_f1": 0.0608,
+              "false_positive_regions_global": 36
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 36
+            }
+          }
+        },
+        "fryum": {
+          "n_test": 40,
+          "image_auroc": 0.6625,
+          "image_ap": 0.666,
+          "far": 0.1,
+          "pixel_auroc": 0.9459,
+          "pixel_ap": 0.057,
+          "aupro": 0.7338,
+          "iou": 0.0314,
+          "dice": 0.0609,
+          "threshold": 0.4451,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.127787,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 38,
+              "detected_count": 12,
+              "missed_regions": 26,
+              "detection_recall": 0.3421,
+              "recall": 0.3158,
+              "mean_overlap": 0.2731,
+              "iou": 0.0034,
+              "dice": 0.0067,
+              "boundary_f1": 0.0356,
+              "false_positive_regions_global": 138
+            },
+            "small (0.1-1%)": {
+              "region_count": 17,
+              "detected_count": 12,
+              "missed_regions": 5,
+              "detection_recall": 0.8235,
+              "recall": 0.7059,
+              "mean_overlap": 0.4633,
+              "iou": 0.0872,
+              "dice": 0.1424,
+              "boundary_f1": 0.1994,
+              "false_positive_regions_global": 138
+            },
+            "medium (1-5%)": {
+              "region_count": 1,
+              "detected_count": 1,
+              "missed_regions": 0,
+              "detection_recall": 1.0,
+              "recall": 1.0,
+              "mean_overlap": 0.8474,
+              "iou": 0.395,
+              "dice": 0.5664,
+              "boundary_f1": 0.3048,
+              "false_positive_regions_global": 138
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 138
+            }
+          }
+        },
+        "macaroni1": {
+          "n_test": 40,
+          "image_auroc": 0.5075,
+          "image_ap": 0.5556,
+          "far": 0.1,
+          "pixel_auroc": 0.9627,
+          "pixel_ap": 0.0114,
+          "aupro": 0.8902,
+          "iou": 0.0,
+          "dice": 0.0,
+          "threshold": 0.4874,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.083101,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 23,
+              "detected_count": 0,
+              "missed_regions": 23,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 0
+            },
+            "small (0.1-1%)": {
+              "region_count": 7,
+              "detected_count": 0,
+              "missed_regions": 7,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 0
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 0
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 0
+            }
+          }
+        },
+        "macaroni2": {
+          "n_test": 40,
+          "image_auroc": 0.4675,
+          "image_ap": 0.4619,
+          "far": 0.15,
+          "pixel_auroc": 0.9598,
+          "pixel_ap": 0.0032,
+          "aupro": 0.8523,
+          "iou": 0.0023,
+          "dice": 0.0046,
+          "threshold": 0.4026,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.114477,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 50,
+              "detected_count": 43,
+              "missed_regions": 7,
+              "detection_recall": 0.88,
+              "recall": 0.86,
+              "mean_overlap": 0.847,
+              "iou": 0.0072,
+              "dice": 0.0142,
+              "boundary_f1": 0.0286,
+              "false_positive_regions_global": 139
+            },
+            "small (0.1-1%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 139
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 139
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 139
+            }
+          }
+        },
+        "pcb1": {
+          "n_test": 40,
+          "image_auroc": 1.0,
+          "image_ap": 1.0,
+          "far": 0.0,
+          "pixel_auroc": 0.9569,
+          "pixel_ap": 0.0199,
+          "aupro": 0.8198,
+          "iou": 0.0007,
+          "dice": 0.0013,
+          "threshold": 0.4907,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.097054,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 44,
+              "detected_count": 0,
+              "missed_regions": 44,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 30
+            },
+            "small (0.1-1%)": {
+              "region_count": 20,
+              "detected_count": 0,
+              "missed_regions": 20,
+              "detection_recall": 0.1,
+              "recall": 0.0,
+              "mean_overlap": 0.0017,
+              "iou": 0.0015,
+              "dice": 0.003,
+              "boundary_f1": 0.0146,
+              "false_positive_regions_global": 30
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 30
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 30
+            }
+          }
+        },
+        "pcb2": {
+          "n_test": 40,
+          "image_auroc": 0.8575,
+          "image_ap": 0.8789,
+          "far": 0.15,
+          "pixel_auroc": 0.971,
+          "pixel_ap": 0.0801,
+          "aupro": 0.8572,
+          "iou": 0.0612,
+          "dice": 0.1153,
+          "threshold": 0.4733,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.091395,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 19,
+              "detected_count": 0,
+              "missed_regions": 19,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 20
+            },
+            "small (0.1-1%)": {
+              "region_count": 27,
+              "detected_count": 6,
+              "missed_regions": 21,
+              "detection_recall": 0.4074,
+              "recall": 0.2222,
+              "mean_overlap": 0.1457,
+              "iou": 0.0416,
+              "dice": 0.0718,
+              "boundary_f1": 0.1197,
+              "false_positive_regions_global": 20
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 20
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 20
+            }
+          }
+        },
+        "pcb3": {
+          "n_test": 40,
+          "image_auroc": 0.6425,
+          "image_ap": 0.7023,
+          "far": 0.2,
+          "pixel_auroc": 0.9693,
+          "pixel_ap": 0.1925,
+          "aupro": 0.7674,
+          "iou": 0.1498,
+          "dice": 0.2605,
+          "threshold": 0.4907,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.11285,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 8,
+              "detected_count": 0,
+              "missed_regions": 8,
+              "detection_recall": 0.0,
+              "recall": 0.0,
+              "mean_overlap": 0.0,
+              "iou": 0.0,
+              "dice": 0.0,
+              "boundary_f1": 0.0,
+              "false_positive_regions_global": 83
+            },
+            "small (0.1-1%)": {
+              "region_count": 18,
+              "detected_count": 2,
+              "missed_regions": 16,
+              "detection_recall": 0.1667,
+              "recall": 0.1111,
+              "mean_overlap": 0.0361,
+              "iou": 0.0237,
+              "dice": 0.0381,
+              "boundary_f1": 0.0548,
+              "false_positive_regions_global": 83
+            },
+            "medium (1-5%)": {
+              "region_count": 6,
+              "detected_count": 3,
+              "missed_regions": 3,
+              "detection_recall": 1.0,
+              "recall": 0.5,
+              "mean_overlap": 0.3672,
+              "iou": 0.2537,
+              "dice": 0.3486,
+              "boundary_f1": 0.2585,
+              "false_positive_regions_global": 83
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 83
+            }
+          }
+        },
+        "pcb4": {
+          "n_test": 40,
+          "image_auroc": 0.8025,
+          "image_ap": 0.8366,
+          "far": 0.1,
+          "pixel_auroc": 0.9458,
+          "pixel_ap": 0.2195,
+          "aupro": 0.7318,
+          "iou": 0.1739,
+          "dice": 0.2963,
+          "threshold": 0.4405,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.103145,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 79,
+              "detected_count": 20,
+              "missed_regions": 59,
+              "detection_recall": 0.2658,
+              "recall": 0.2532,
+              "mean_overlap": 0.2302,
+              "iou": 0.0023,
+              "dice": 0.0045,
+              "boundary_f1": 0.0196,
+              "false_positive_regions_global": 92
+            },
+            "small (0.1-1%)": {
+              "region_count": 30,
+              "detected_count": 10,
+              "missed_regions": 20,
+              "detection_recall": 0.5,
+              "recall": 0.3333,
+              "mean_overlap": 0.1346,
+              "iou": 0.0808,
+              "dice": 0.1267,
+              "boundary_f1": 0.1369,
+              "false_positive_regions_global": 92
+            },
+            "medium (1-5%)": {
+              "region_count": 7,
+              "detected_count": 7,
+              "missed_regions": 0,
+              "detection_recall": 1.0,
+              "recall": 1.0,
+              "mean_overlap": 0.4275,
+              "iou": 0.3697,
+              "dice": 0.5283,
+              "boundary_f1": 0.33,
+              "false_positive_regions_global": 92
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 92
+            }
+          }
+        },
+        "pipe_fryum": {
+          "n_test": 40,
+          "image_auroc": 0.52,
+          "image_ap": 0.5739,
+          "far": 0.1,
+          "pixel_auroc": 0.9424,
+          "pixel_ap": 0.0117,
+          "aupro": 0.8086,
+          "iou": 0.0072,
+          "dice": 0.0142,
+          "threshold": 0.536,
+          "single_class_undefined": false,
+          "is_constant_map": false,
+          "spatial_variance": 0.121146,
+          "defect_size_stratification": {
+            "tiny (<0.1%)": {
+              "region_count": 12,
+              "detected_count": 1,
+              "missed_regions": 11,
+              "detection_recall": 0.1667,
+              "recall": 0.0833,
+              "mean_overlap": 0.0862,
+              "iou": 0.0039,
+              "dice": 0.0075,
+              "boundary_f1": 0.0217,
+              "false_positive_regions_global": 65
+            },
+            "small (0.1-1%)": {
+              "region_count": 15,
+              "detected_count": 1,
+              "missed_regions": 14,
+              "detection_recall": 0.2,
+              "recall": 0.0667,
+              "mean_overlap": 0.0325,
+              "iou": 0.0115,
+              "dice": 0.0216,
+              "boundary_f1": 0.0448,
+              "false_positive_regions_global": 65
+            },
+            "medium (1-5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 65
+            },
+            "large (>5%)": {
+              "region_count": 0,
+              "detected_count": 0,
+              "missed_regions": 0,
+              "detection_recall": null,
+              "recall": null,
+              "mean_overlap": null,
+              "iou": null,
+              "dice": null,
+              "boundary_f1": null,
+              "false_positive_regions_global": 65
+            }
+          }
+        }
+      }
+    }
+  }
+}

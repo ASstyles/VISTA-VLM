@@ -1,0 +1,73 @@
+{
+  "schema_version": "8.2.0",
+  "environment": {
+    "timestamp": "2026-12-31T15:41:09Z",
+    "runtime_type": "local",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "os": "Windows",
+    "python_version": "3.12.16",
+    "torch_version": "2.6.0+cu124",
+    "cuda_available": true,
+    "cuda_version": "12.4",
+    "cudnn_version": 90100,
+    "driver_version": "610.91",
+    "gpu_count": 1,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 2050",
+        "compute_capability": "8.6",
+        "vram_total_gb": 4.0,
+        "vram_total_mb": 4095.5,
+        "multi_processor_count": 16,
+        "bf16_native": true,
+        "is_blackwell": false,
+        "is_t4": false,
+        "is_rtx_2050": true
+      }
+    ],
+    "vram_note": "Single GPU or CPU environment.",
+    "precision_support": {
+      "fp32": true,
+      "fp16": true,
+      "bf16": true,
+      "tf32": true
+    },
+    "cpu_count": 12,
+    "ram_total_gb": 15.65,
+    "ram_available_gb": 4.49,
+    "disk_total_gb": 475.6,
+    "disk_free_gb": 56.32,
+    "persistent_artifact_dir": "C:\\Users\\avira\\Desktop\\VISTA-VLM\\checkpoints\\v8_1",
+    "session_limits_note": "Local machine; persistent filesystem.",
+    "git_commit": "ca0c20f8a2cbeb36a2374ded9da4aedae5522d72",
+    "git_dirty": true
+  },
+  "training_profile": {
+    "device": "cuda",
+    "gpu_name": "NVIDIA GeForce RTX 2050",
+    "gpu_vram_gb": 4.0,
+    "gpu_count": 1,
+    "amp_enabled": true,
+    "amp_dtype": "bf16",
+    "allow_tf32": true,
+    "micro_batch_size": 1,
+    "grad_accum_steps": 8,
+    "effective_batch_size": 8,
+    "num_workers": 0,
+    "use_ddp": false,
+    "tier": "consumer_4gb_gpu",
+    "notes": "Auto-selected consumer_4gb_gpu: micro_batch=1, accum=8, dtype=bf16."
+  },
+  "zero_cost_check": {
+    "additional_spend_inr": 0,
+    "accelerator_accessible": true,
+    "runtime_type": "local",
+    "estimated_session_minutes": 60,
+    "estimated_storage_gb": 3.0,
+    "disk_sufficient": true,
+    "disk_free_gb": 56.32,
+    "paid_api_or_upgrade_required": false,
+    "policy_status": "ZERO_COST_COMPLIANT"
+  }
+}
