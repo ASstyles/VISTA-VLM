@@ -7,7 +7,7 @@ import json
 import os
 import sys
 import numpy as np
-from sklearn.metrics import precision_recall_curve, roc_auc_score
+from sklearn.metrics import precision_recall_curve
 import torch
 from torch.utils.data import DataLoader
 
@@ -78,7 +78,6 @@ def main() -> int:
     allowed_test = set(canon["test_sample_ids"])
 
     per_cat = {}
-    all_yt, all_ys, all_m, all_p = [], [], [], []
     for cat in VISA_CATEGORIES:
         tu_ds = VisADataset(args.data_root, category=cat, split="val_tuning", protocol="5partition", seed=42, image_size=518)
         te_ds = VisADataset(args.data_root, category=cat, split="test", protocol="5partition", seed=42, image_size=518)
@@ -103,7 +102,6 @@ def main() -> int:
         px = compute_pixel_metrics(ym_a, pm_a, threshold=pt)
         im = compute_image_metrics(yl_a, ys_a)
         per_cat[cat] = {"n_test": len(te_idx), "image_auroc": im["auroc"], **px}
-        all_yt.extend(yl); all_ys.extend(ys); all_m.append(ym_a); all_p.append(pm_a)
 
     report = {
         "schema_version": "8.2.0",

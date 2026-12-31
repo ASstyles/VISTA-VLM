@@ -2,9 +2,16 @@ name: VISTA-VLM CI
 
 on:
   push:
-    branches: [ main, master, v8.0-complete-system-overhaul, v8.1-cloud-training-localization-overhaul ]
+    branches: [ main, master, v8.0-complete-system-overhaul, v8.1-cloud-training-localization-overhaul, v8.2-autonomous-research-cloud-training ]
   pull_request:
-    branches: [ main, master, v8.0-complete-system-overhaul, v8.1-cloud-training-localization-overhaul ]
+    branches: [ main, master, v8.0-complete-system-overhaul, v8.1-cloud-training-localization-overhaul, v8.2-autonomous-research-cloud-training ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint:
@@ -24,6 +31,9 @@ jobs:
     - name: Run Ruff Lint Checks
       run: |
         python -m ruff check .
+    - name: Verify Python Module Compilation
+      run: |
+        python -m compileall -q vista_vlm scripts tests
 
   frontend:
     runs-on: ubuntu-latest
@@ -145,7 +155,7 @@ jobs:
           data/manifests/synthetic/*.json
 
   docker:
-    needs: [lint, test]
+    needs: [lint, test, frontend]
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
@@ -158,8 +168,8 @@ jobs:
         context: .
         push: false
         load: true
-        tags: vista-vlm:v8.1.0
+        tags: vista-vlm:v8.2.0
 
     - name: Smoke test container execution
       run: |
-        docker run --rm vista-vlm:v8.1.0 python -c "import vista_vlm; print('Docker smoke test successful:', vista_vlm.__version__)"
+        docker run --rm vista-vlm:v8.2.0 python -c "import vista_vlm, vista_vlm.models.localization_v8_2, vista_vlm.models.edge_v8_2; from vista_vlm.api.app import app; assert vista_vlm.__version__ == '8.2.0', vista_vlm.__version__; print('Docker smoke test successful:', vista_vlm.__version__, len(app.routes), 'routes')"

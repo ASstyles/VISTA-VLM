@@ -329,7 +329,7 @@ def main() -> int:
 | 6 | **MEDIUM** | Historical provenance referenced V8.0 commit `f9b9423...` | Reports run before committing | Explicit live `get_git_commit()` & `is_git_dirty()` recorded in every V8.2 JSON artifact |
 """)
 
-    _write("V8_2_ARCHITECTURE.md", f"""
+    _write("V8_2_ARCHITECTURE.md", """
 # VISTA-VLM V8.2 Four-Track Architecture
 
 - **Track A — `VISTA-Memory`**: Pretrained `facebook/dinov2-small` (rev `ed25f3a3...`, SHA-256 verified), `[4,8,12]`, 4,000-patch coreset/cat, fast GEMM 3-NN, **RGB Guided Filter**, optional **stride-7 shifted grid**, and **Adaptive ROI 2.0**.
@@ -435,7 +435,7 @@ Canonical benchmark manifest: `data/manifests/real/visa_v8_2_canonical_benchmark
 ![Per-Category Heatmap](../experiments/v8_2/figures/v8_2_per_category_heatmap.png)
 """)
 
-    _write("V8_2_TINY_DEFECT_RESEARCH.md", f"""
+    _write("V8_2_TINY_DEFECT_RESEARCH.md", """
 # VISTA-VLM V8.2 Tiny-Defect (`<0.1%` Area) Localization Research
 
 V8.1 achieved `0.9866` Pixel AUROC yet only `0.0259` Tiny-Region IoU because a 5×5px defect upsampled through 14px DINOv2 stride + `sigma=2.5` blur expands to ~30×30px (`25/900 ≈ 0.028` IoU).
@@ -513,7 +513,7 @@ Trigger stats per category:
 - MPDD requires manual download via GitHub (`CC BY-NC 4.0`).
 """)
 
-    _write("V8_2_CALIBRATION.md", f"""
+    _write("V8_2_CALIBRATION.md", """
 # VISTA-VLM V8.2 Calibration
 
 Conformal split calibration (`alpha=0.05`) fits strictly on `val_calibration` normal-only images.

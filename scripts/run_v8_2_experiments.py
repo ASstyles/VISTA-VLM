@@ -55,12 +55,11 @@ import numpy as np
 from sklearn.metrics import precision_recall_curve, roc_auc_score
 import torch
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Dataset, Subset
+from torch.utils.data import DataLoader, Dataset
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from vista_vlm.calibration.conformal import ConformalCalibrator
-from vista_vlm.calibration.selective import SelectivePredictor
 from vista_vlm.cloud.runtime import (
     build_artifact_manifest,
     detect_runtime_environment,
@@ -81,9 +80,7 @@ from vista_vlm.models.backbones.dinov2 import dinov2_vits14
 from vista_vlm.models.edge_v8_2 import VISTAEdgeSTFPM
 from vista_vlm.models.localization_v8_2 import (
     AdaptiveROIRefinerV2,
-    compute_weighted_multilayer_distance,
     guided_filter_map,
-    local_contrast_suppress,
     peak_relative_hysteresis_mask,
     score_shifted_grid_stride7,
 )
@@ -304,11 +301,22 @@ def run_part_1_track_a_and_baselines(device: str, canon: Dict[str, Any]) -> Dict
                 x = b["image"].unsqueeze(0)
                 rgb = denormalize_image(b["image"])
                 if cfg["s7"]:
-                    m = score_shifted_grid_stride7(x, lambda bx: _score_batch_dinov2(enc, bx, mem, mem_nsq, layer_weights=cfg["weights"], k_neighbors=cfg["k"], agg=cfg["agg"], smooth_sigma=cfg["sigma"]))
+                    m = score_shifted_grid_stride7(
+                        x,
+                        lambda bx, _e=enc, _m=mem, _n=mem_nsq, _c=cfg: _score_batch_dinov2(
+                            _e, bx, _m, _n, layer_weights=_c["weights"], k_neighbors=_c["k"], agg=_c["agg"], smooth_sigma=_c["sigma"]
+                        ),
+                    )
                 else:
                     m = _score_batch_dinov2(enc, x, mem, mem_nsq, layer_weights=cfg["weights"], k_neighbors=cfg["k"], agg=cfg["agg"], smooth_sigma=cfg["sigma"]).squeeze().cpu().numpy().astype(np.float32)
                 if refiner is not None:
-                    m, _ = refiner.refine_tensor_batched(x, m, lambda bx: _score_batch_dinov2(enc, bx, mem, mem_nsq, layer_weights=cfg["weights"], k_neighbors=cfg["k"], agg=cfg["agg"], smooth_sigma=cfg["sigma"]))
+                    m, _ = refiner.refine_tensor_batched(
+                        x,
+                        m,
+                        lambda bx, _e=enc, _m=mem, _n=mem_nsq, _c=cfg: _score_batch_dinov2(
+                            _e, bx, _m, _n, layer_weights=_c["weights"], k_neighbors=_c["k"], agg=_c["agg"], smooth_sigma=_c["sigma"]
+                        ),
+                    )
                 if cfg["guided"]:
                     m = guided_filter_map(rgb, m, radius=cfg.get("g_r", 6), eps=cfg.get("g_eps", 0.01))
                 maps.append(m)
@@ -371,10 +379,10 @@ def run_part_1_track_a_and_baselines(device: str, canon: Dict[str, Any]) -> Dict
         p_var = torch.clamp((p_sq / n_p) - p_mu * p_mu, min=0.0) + 0.01
 
         @torch.inference_mode()
-        def _score_padim(x_cpu: torch.Tensor, rgb_u8: np.ndarray) -> np.ndarray:
-            out = enc(x_cpu.to(device=device, dtype=enc_dt))
+        def _score_padim(x_cpu: torch.Tensor, _e=enc, _mu=p_mu, _var=p_var) -> np.ndarray:
+            out = _e(x_cpu.to(device=device, dtype=enc_dt))
             pf = torch.cat([F.normalize(p.float(), p=2.0, dim=1) for p in out["patch_features"]], dim=1)
-            d = torch.sqrt(torch.mean(((pf - p_mu) ** 2) / p_var, dim=1, keepdim=True))
+            d = torch.sqrt(torch.mean(((pf - _mu) ** 2) / _var, dim=1, keepdim=True))
             m = F.interpolate(d, size=(518, 518), mode="bilinear", align_corners=False).squeeze().detach().cpu().numpy().astype(np.float32)
             return cv2.GaussianBlur(m, (0, 0), sigmaX=2.5, sigmaY=2.5)
 
@@ -389,8 +397,17 @@ def run_part_1_track_a_and_baselines(device: str, canon: Dict[str, Any]) -> Dict
         conf_tau = float(ConformalCalibrator(target_false_alarm_rate=0.05).fit(cal_arr, category=cat))
         refiner = AdaptiveROIRefinerV2(trigger_threshold=roi_thr, roi_size_frac=0.45, max_rois=2, blend_weight=0.70, align_scores=True)
 
-        # Helper to compute one map dict for a sample
-        def _extract_all(ds: VisADataset, indices: List[int], track_rois: bool = False):
+        # Helper to compute one map dict for a sample (explicit args prevent late-binding & scope issues)
+        def _extract_all(
+            ds: VisADataset,
+            indices: List[int],
+            track_rois: bool = False,
+            _enc=enc,
+            _mem=mem,
+            _mem_nsq=mem_nsq,
+            _ref=refiner,
+            _padim_fn=_score_padim,
+        ):
             out_maps = {k: [] for k in eval_tracks}
             out_maps["PaDiM_DiagMahal_Baseline"] = []
             masks, labels = [], []
@@ -403,26 +420,30 @@ def run_part_1_track_a_and_baselines(device: str, canon: Dict[str, Any]) -> Dict
                 labels.append(int(b["label"]))
 
                 # Base raw un-smoothed map shared by V8.1 baseline, V8.2 guided, Adaptive ROI 2.0
-                raw_3nn = _score_batch_dinov2(enc, x, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=0.0).squeeze().cpu().numpy().astype(np.float32)
+                raw_3nn = _score_batch_dinov2(_enc, x, _mem, _mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=0.0).squeeze().cpu().numpy().astype(np.float32)
                 m_v81 = cv2.GaussianBlur(raw_3nn, (0, 0), sigmaX=2.5, sigmaY=2.5)
                 m_s10 = cv2.GaussianBlur(raw_3nn, (0, 0), sigmaX=1.0, sigmaY=1.0)
                 m_guided = guided_filter_map(rgb, m_s10, radius=5, eps=0.008)
 
                 # Adaptive ROI 2.0 (batched!)
-                m_roi_pre, info = refiner.refine_tensor_batched(x, m_s10, lambda bx: _score_batch_dinov2(enc, bx, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=1.0))
+                m_roi_pre, info = _ref.refine_tensor_batched(
+                    x, m_s10, lambda bx, _e=_enc, _m=_mem, _n=_mem_nsq: _score_batch_dinov2(_e, bx, _m, _n, k_neighbors=3, agg="mean", smooth_sigma=1.0)
+                )
                 if track_rois and info["roi_triggered"]:
                     n_trig += 1
                 m_roi_guided = guided_filter_map(rgb, m_roi_pre, radius=5, eps=0.008)
 
                 # Stride-7 shifted grid + guided
-                m_s7_raw = score_shifted_grid_stride7(x, lambda bx: _score_batch_dinov2(enc, bx, mem, mem_nsq, layer_weights=(1.2, 1.0, 0.8), k_neighbors=3, agg="mean", smooth_sigma=0.8))
+                m_s7_raw = score_shifted_grid_stride7(
+                    x, lambda bx, _e=_enc, _m=_mem, _n=_mem_nsq: _score_batch_dinov2(_e, bx, _m, _n, layer_weights=(1.2, 1.0, 0.8), k_neighbors=3, agg="mean", smooth_sigma=0.8)
+                )
                 m_s7_guided = guided_filter_map(rgb, m_s7_raw, radius=4, eps=0.008)
 
                 # PatchCore 1-NN baseline
-                m_pc = _score_batch_dinov2(enc, x, mem, mem_nsq, k_neighbors=1, agg="1nn", smooth_sigma=2.5).squeeze().cpu().numpy().astype(np.float32)
+                m_pc = _score_batch_dinov2(_enc, x, _mem, _mem_nsq, k_neighbors=1, agg="1nn", smooth_sigma=2.5).squeeze().cpu().numpy().astype(np.float32)
 
                 # PaDiM baseline
-                m_pd = _score_padim(x, rgb)
+                m_pd = _padim_fn(x)
 
                 out_maps["VISTA_Memory_V8_1_Baseline"].append(m_v81)
                 out_maps["PatchCore_1NN_Baseline"].append(m_pc)
@@ -819,13 +840,13 @@ def run_part_3_vista_edge_v8_2(device: str, canon: Dict[str, Any]) -> Dict[str, 
             model.eval()
             del tr_tensors
 
-            def _eval_idx(ds, idxs):
+            def _eval_idx(ds, idxs, _m=model):
                 masks, maps, scores, labels = [], [], [], []
                 with torch.inference_mode():
                     for i in idxs:
                         b = ds[i]
                         with torch.amp.autocast("cuda", enabled=amp_edge, dtype=amp_dt):
-                            o = model(b["image"].unsqueeze(0).to(device), out_size=(256, 256))
+                            o = _m(b["image"].unsqueeze(0).to(device), out_size=(256, 256))
                         am = o["anomaly_map"].squeeze().float().cpu().numpy().astype(np.float32)
                         am = cv2.GaussianBlur(am, (0, 0), sigmaX=2.0, sigmaY=2.0)
                         maps.append(am)
@@ -930,33 +951,36 @@ def run_part_4_performance_benchmark(device: str) -> Dict[str, Any]:
     prof = {"schema_version": "8.2.0", "device": device, "environment": env, "benchmarks": {}}
 
     # 1. Track A Global
-    prof["benchmarks"]["track_a_global_fp16_gemm"] = _bench(lambda: _score_batch_dinov2(enc, x518, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=0.0))
+    prof["benchmarks"]["track_a_global_fp16_gemm"] = _bench(
+        lambda _e=enc, _m=mem, _n=mem_nsq: _score_batch_dinov2(_e, x518, _m, _n, k_neighbors=3, agg="mean", smooth_sigma=0.0)
+    )
     print(f"  Track A Global FP16: p50={prof['benchmarks']['track_a_global_fp16_gemm']['p50_ms']}ms p95={prof['benchmarks']['track_a_global_fp16_gemm']['p95_ms']}ms fps={prof['benchmarks']['track_a_global_fp16_gemm']['fps']}", flush=True)
 
     # 2. Track A + Guided Filter
-    def _a_guided():
-        m = _score_batch_dinov2(enc, x518, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=1.0).squeeze().cpu().numpy()
+    def _a_guided(_e=enc, _m=mem, _n=mem_nsq):
+        m = _score_batch_dinov2(_e, x518, _m, _n, k_neighbors=3, agg="mean", smooth_sigma=1.0).squeeze().cpu().numpy()
         return guided_filter_map(rgb518, m, radius=5, eps=0.008)
     prof["benchmarks"]["track_a_guided_filter"] = _bench(_a_guided, n_warm=20, n_it=100)
     print(f"  Track A + Guided:    p50={prof['benchmarks']['track_a_guided_filter']['p50_ms']}ms p95={prof['benchmarks']['track_a_guided_filter']['p95_ms']}ms fps={prof['benchmarks']['track_a_guided_filter']['fps']}", flush=True)
 
     # 3. Track A + Adaptive ROI 2.0 (1 ROI worst case vs 2 ROI batched!)
     refiner1 = AdaptiveROIRefinerV2(trigger_threshold=0.0, roi_size_frac=0.45, max_rois=1, blend_weight=0.70)
-    def _a_roi1():
-        m = _score_batch_dinov2(enc, x518, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=1.0).squeeze().cpu().numpy()
-        m, _ = refiner1.refine_tensor_batched(x518, m, lambda bx: _score_batch_dinov2(enc, bx, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=1.0))
+
+    def _a_roi1(_e=enc, _m=mem, _n=mem_nsq, _r=refiner1):
+        m = _score_batch_dinov2(_e, x518, _m, _n, k_neighbors=3, agg="mean", smooth_sigma=1.0).squeeze().cpu().numpy()
+        m, _ = _r.refine_tensor_batched(x518, m, lambda bx: _score_batch_dinov2(_e, bx, _m, _n, k_neighbors=3, agg="mean", smooth_sigma=1.0))
         return m
     prof["benchmarks"]["track_a_adaptive_roi2_1crop"] = _bench(_a_roi1, n_warm=15, n_it=60)
     print(f"  Track A + ROI2 (1x): p50={prof['benchmarks']['track_a_adaptive_roi2_1crop']['p50_ms']}ms p95={prof['benchmarks']['track_a_adaptive_roi2_1crop']['p95_ms']}ms fps={prof['benchmarks']['track_a_adaptive_roi2_1crop']['fps']}", flush=True)
 
-    def _a_roi2():
-        m = _score_batch_dinov2(enc, x518, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=1.0).squeeze().cpu().numpy()
-        m, _ = refiner.refine_tensor_batched(x518, m, lambda bx: _score_batch_dinov2(enc, bx, mem, mem_nsq, k_neighbors=3, agg="mean", smooth_sigma=1.0))
+    def _a_roi2(_e=enc, _m=mem, _n=mem_nsq, _r=refiner):
+        m = _score_batch_dinov2(_e, x518, _m, _n, k_neighbors=3, agg="mean", smooth_sigma=1.0).squeeze().cpu().numpy()
+        m, _ = _r.refine_tensor_batched(x518, m, lambda bx: _score_batch_dinov2(_e, bx, _m, _n, k_neighbors=3, agg="mean", smooth_sigma=1.0))
         return m
     prof["benchmarks"]["track_a_adaptive_roi2_2crop_batched"] = _bench(_a_roi2, n_warm=10, n_it=40)
     print(f"  Track A + ROI2 (2x): p50={prof['benchmarks']['track_a_adaptive_roi2_2crop_batched']['p50_ms']}ms p95={prof['benchmarks']['track_a_adaptive_roi2_2crop_batched']['p95_ms']}ms fps={prof['benchmarks']['track_a_adaptive_roi2_2crop_batched']['fps']}", flush=True)
 
-    del enc
+    del _a_guided, _a_roi1, _a_roi2, enc
     if device == "cuda":
         torch.cuda.empty_cache()
 
@@ -965,12 +989,15 @@ def run_part_4_performance_benchmark(device: str) -> Dict[str, Any]:
     mem_c, _, rs_c = _load_bank("candle", "cpu")
     fm.register_category_memory_bank(1, mem_c.float(), rs_c)
     cid = torch.tensor([1], device=device)
-    def _tb():
-        with torch.amp.autocast("cuda", enabled=(device == "cuda"), dtype=torch.float16):
-            return fm(x518, category_ids=cid)
+
+    def _tb(_fm=fm, _x=x518, _cid=cid):
+        if device == "cuda":
+            with torch.amp.autocast("cuda", dtype=torch.float16):
+                return _fm(_x, category_ids=_cid)
+        return _fm(_x, category_ids=_cid)
     prof["benchmarks"]["track_b_vista_full_v8_2_fp16"] = _bench(_tb, n_warm=20, n_it=80)
     print(f"  Track B Full FP16:   p50={prof['benchmarks']['track_b_vista_full_v8_2_fp16']['p50_ms']}ms p95={prof['benchmarks']['track_b_vista_full_v8_2_fp16']['p95_ms']}ms fps={prof['benchmarks']['track_b_vista_full_v8_2_fp16']['fps']}", flush=True)
-    del fm
+    del _tb, fm
     if device == "cuda":
         torch.cuda.empty_cache()
 

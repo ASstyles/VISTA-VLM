@@ -1,4 +1,4 @@
-# Multi-stage production container for VISTA-VLM V8.1
+# Multi-stage production container for VISTA-VLM V8.2
 # Hardened, non-root user execution with healthcheck and minimal attack surface
 
 FROM python:3.11-slim AS builder

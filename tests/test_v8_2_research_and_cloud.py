@@ -188,17 +188,111 @@ def test_v8_2_notebooks_valid_json_and_python_ast(nb_path):
 
 
 def test_api_v8_2_tracks_and_research_metrics_endpoints():
-    from fastapi.testclient import TestClient
-    from vista_vlm.api.app import app
+    from vista_vlm.api.routes import get_available_tracks, get_research_metrics_v8_2
 
-    client = TestClient(app)
-    r_tracks = client.get("/tracks")
-    assert r_tracks.status_code == 200
-    data = r_tracks.json()
+    tracks_resp = get_available_tracks()
+    assert tracks_resp.status_code == 200
+    data = json.loads(tracks_resp.body.decode("utf-8"))
     assert data["version"] == "8.2.0"
     track_ids = {t["id"] for t in data["tracks"]}
     assert {"VISTA-Memory", "VISTA-Full", "VISTA-Verify", "VISTA-Edge"}.issubset(track_ids)
 
-    r_rm = client.get("/research/metrics")
-    assert r_rm.status_code == 200
-    assert r_rm.json()["schema_version"] == "8.2.0"
+    rm_resp = get_research_metrics_v8_2()
+    assert rm_resp.status_code == 200
+    rm = json.loads(rm_resp.body.decode("utf-8"))
+    assert rm["schema_version"] == "8.2.0"
+
+
+def test_run_v8_2_experiments_roi_and_full_smoke_cpu():
+    """Regression test exercising the exact benchmark helper paths fixed for F821 (`enc`, `fm`)."""
+    from scripts.run_v8_2_experiments import _score_batch_dinov2
+    from vista_vlm.models.backbones.dinov2 import dinov2_vits14
+
+    enc = dinov2_vits14(img_size=112, out_indices=[4, 8, 12], pretrained=False).eval()
+    mem = torch.nn.functional.normalize(torch.randn(16, 1152), p=2, dim=1)
+    mem_nsq = (mem ** 2).sum(dim=1)
+    x = torch.randn(1, 3, 112, 112)
+
+    base_map = _score_batch_dinov2(enc, x, mem, mem_nsq, k_neighbors=3, agg="mean", out_size=112, smooth_sigma=1.0)
+    assert base_map.shape == (1, 1, 112, 112)
+    assert torch.isfinite(base_map).all()
+
+    refiner = AdaptiveROIRefinerV2(trigger_threshold=0.0, roi_size_frac=0.5, max_rois=2, min_box_px=32)
+    fused, info = refiner.refine_tensor_batched(
+        x,
+        base_map.squeeze().cpu().numpy(),
+        lambda bx, _e=enc, _m=mem, _n=mem_nsq: _score_batch_dinov2(
+            _e, bx, _m, _n, k_neighbors=3, agg="mean", out_size=112, smooth_sigma=1.0
+        ),
+        out_size=112,
+    )
+    assert info["roi_triggered"] is True
+    assert fused.shape == (112, 112)
+    assert np.isfinite(fused).all()
+
+    fm = VISTAFullDetector(
+        image_size=112,
+        pretrained=False,
+        use_highres_skip=True,
+        use_fpn_skip=True,
+        use_category_conditioning=True,
+        memory_guide_layers=[0, 1, 2],
+    ).eval()
+    fm.register_category_memory_bank(1, mem, {"min": 0.0, "scale_range": 1.0})
+    cid = torch.tensor([1], dtype=torch.long)
+    with torch.inference_mode():
+        out = fm(x, category_ids=cid)
+    assert out["anomaly_map"].shape == (1, 1, 112, 112)
+    assert torch.isfinite(out["anomaly_map"]).all()
+    assert torch.isfinite(out["image_score"]).all()
+
+
+def test_missing_checkpoint_and_missing_dataset_fail_loudly():
+    from vista_vlm.cloud.runtime import load_resumable_checkpoint
+    from vista_vlm.data.visa import VisADataset
+
+    dummy = torch.nn.Linear(2, 2)
+    with pytest.raises(FileNotFoundError):
+        load_resumable_checkpoint("checkpoints/__definitely_missing__.ckpt", model=dummy)
+
+    with pytest.raises((FileNotFoundError, ValueError, RuntimeError)):
+        VisADataset("data/__nonexistent_dataset_root__", category="candle", split="test")
+
+
+def test_canonical_benchmark_manifest_hash_and_seed_reproducibility():
+    import hashlib
+    from vista_vlm.training.trainer import set_deterministic_seed
+
+    set_deterministic_seed(123)
+    a = torch.randn(4, 4)
+    set_deterministic_seed(123)
+    b = torch.randn(4, 4)
+    assert torch.equal(a, b)
+
+    path = "data/manifests/real/visa_v8_2_canonical_benchmark.json"
+    if not os.path.isfile(path):
+        pytest.skip("Canonical manifest not present")
+    with open(path, "r", encoding="utf-8") as f:
+        canon = json.load(f)
+    test_ids = sorted(canon["test_sample_ids"])
+    expected_sha = hashlib.sha256("\n".join(test_ids).encode("utf-8")).hexdigest()
+    assert canon["test_sample_ids_sha256"] == expected_sha
+    assert len(test_ids) == canon["test_sample_count"]
+
+
+def test_ci_workflow_yaml_and_quality_gates():
+    import yaml
+
+    with open(".github/workflows/ci.yml", "r", encoding="utf-8") as f:
+        wf = yaml.safe_load(f)
+    # PyYAML parses bare `on` as boolean True
+    on_block = wf.get("on", wf.get(True, {}))
+    assert "v8.2-autonomous-research-cloud-training" in on_block["push"]["branches"]
+    assert wf["permissions"]["contents"] == "read"
+    for job_name in ("lint", "frontend", "test", "docker"):
+        job = wf["jobs"][job_name]
+        assert not job.get("continue-on-error", False)
+        for step in job.get("steps", []):
+            assert not step.get("continue-on-error", False)
+            run_cmd = step.get("run", "")
+            assert "|| true" not in run_cmd
