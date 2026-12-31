@@ -13,8 +13,9 @@ from vista_vlm.api.routes import get_model_info, inspect_image, verify_image_cli
 
 
 def test_api_v8_model_info_lists_three_tracks(mock_ready_pipeline):
+    import vista_vlm
     info = get_model_info()
-    assert info.version == "8.1.0"
+    assert info.version == vista_vlm.__version__
     assert set(info.available_tracks) == {"VISTA-Memory", "VISTA-Full", "VISTA-Verify"}
     assert info.safety_scope == "advisory_only_not_sil_or_pl_certified"
 

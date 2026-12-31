@@ -1,16 +1,42 @@
-# VISTA-VLM V8.1: Vision Intelligence through Spatial and Textual Alignment
+# VISTA-VLM V8.2: Vision Intelligence through Spatial and Textual Alignment
 
 [![CI](https://github.com/ASstyles/VISTA-VLM/actions/workflows/ci.yml/badge.svg)](https://github.com/ASstyles/VISTA-VLM/actions)
-[![Version](https://img.shields.io/badge/version-8.1.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
+[![Version](https://img.shields.io/badge/version-8.2.0-blue.svg)](https://github.com/ASstyles/VISTA-VLM)
 [![Python 3.10-3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0%2B-red.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Safety: Advisory Only](https://img.shields.io/badge/Safety-Non--Safety%20Advisory%20Only-yellow.svg)](docs/SAFETY_OPERATIONS.md)
 
-An open-source, reproducible industrial visual anomaly detection, dense spatial localization, and multimodal verification platform built to run safely on consumer 4 GB VRAM laptops (RTX 2050) and CPU fallback.
+An open-source, reproducible industrial visual anomaly detection, dense spatial localization, and multimodal verification platform built to run safely on consumer 4 GB VRAM laptops (RTX 2050), zero-cost cloud GPUs (Colab G4 / Kaggle T4), and CPU fallback.
 
 > [!CAUTION]
-> **Functional Safety Mandate:** VISTA-VLM V8.1 is strictly **non-safety-related advisory quality inspection software**. No SIL (IEC 61508) or PL (ISO 13849-1) certification is claimed or implied. It must **never** replace physical E-Stops, light curtains, or certified safety interlocks. See [`docs/SAFETY_OPERATIONS.md`](docs/SAFETY_OPERATIONS.md).
+> **Functional Safety Mandate:** VISTA-VLM V8.2 is strictly **non-safety-related advisory quality inspection software**. No SIL (IEC 61508) or PL (ISO 13849-1) certification is claimed or implied. It must **never** replace physical E-Stops, light curtains, or certified safety interlocks. See [`docs/SAFETY_OPERATIONS.md`](docs/SAFETY_OPERATIONS.md).
+
+---
+
+## What Changed in V8.2
+
+- **Tiny-Defect Localization Breakthrough (`vista_vlm/models/localization_v8_2.py`):** Implemented fast **RGB Guided Filtering**, **half-patch shifted 2×2 Stride-7 grid extraction** (halving DINOv2's 14px patch stride!), Block-4-weighted multi-layer distance, peak-relative hysteresis thresholding, and **Adaptive ROI 2.0** (batched GPU ROI pass, IoU suppression, uncertainty expansion, median baseline alignment).
+- **Upgraded `VISTA-Full` V8.2 (`vista_vlm/models/tracks.py`, `vista_model.py`, `memory_bank.py`):** Replaced V8.1's slow `torch.cdist()` with fast **GEMM k-NN**, upgraded the memory guide from 2 layers (`[4,8]`, 768-d) to full **3 layers (`[4,8,12]`, 1152-d)**, and added **per-category 4,000-patch bank swapping** — closing the gap with `VISTA-Memory` (`0.9046 → 0.9938` Pixel AUROC, `0.8618 → 0.9500` AUPRO, `0.9183 → 0.9473` Image AUROC in just 2 epochs!).
+- **Track D — `VISTA-Edge` Pretrained Compact Detectors (`vista_vlm/models/edge_v8_2.py`):** Replaced V8.1's failed 176K scratch student (`0.5156` Img / `0.7256` Pix / `0.0100` IoU) with verified BSD-3-Clause ImageNet-1K pretrained **`mobilenet_v3_small`** and **`resnet18` STFPM** models.
+- **Canonical Shared Benchmark & Full V8.2 Cloud Suite:** Locked ONE canonical 480-sample test manifest (`data/manifests/real/visa_v8_2_canonical_benchmark.json`, SHA-256 `e1ad8a3c610d...`) so **all tracks & baselines** evaluate on **identical sample IDs**. Added `configs/training_v8_2.yaml`, `configs/qualification_v8_2.yaml`, all 8 `scripts/cloud/*_v8_2.py` scripts, and AST-verified executable `colab_g4_v8_2_training.ipynb` & `kaggle_v8_2_training.ipynb` notebooks.
+- **FastAPI & Studio V8.2:** Added `GET /research/metrics`, updated `GET /tracks` for all 4 tracks, and added `LiveV82ResearchPanel.tsx` rendering real backend artifacts with zero fabricated placeholders.
+
+### V8.2 Canonical Shared-Sample Benchmark (480 Test Images, 12 VisA Categories)
+
+| Model / Track (Identical Sample IDs) | Img AUROC | Pix AUROC | AUPRO | IoU | Dice | FAR | Tiny IoU (`<0.1%`) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`VISTA_Memory_V8_2_Stride7_Guided` 🏆** | **`0.9675`** | **`0.9943`** ✅ | **`0.9584`** | **`0.2801`** | **`0.4259`** | **`6.67%`** | `0.0747` |
+| `VISTA_Memory_V8_2_AdaptiveROI2_Guided` | `0.9479` | **`0.9947`** ✅ | `0.9544` | `0.2716` | `0.4127` | `9.17%` | **`0.0931`** (+70.5%) |
+| `VISTA_Memory_V8_2_Guided` | `0.9642` | `0.9946` ✅ | `0.9547` | `0.2576` | `0.3977` | `10.83%` | `0.0569` |
+| `VISTA_Memory_V8_1_Baseline` | `0.9623` | `0.9938` | `0.9525` | `0.2530` | `0.3923` | `12.08%` | `0.0546` |
+| `PatchCore_1NN_Baseline` | `0.9579` | `0.9919` | `0.9436` | `0.2515` | `0.3888` | `10.83%` | `0.0570` |
+| `PaDiM_DiagMahal_Baseline` | `0.7415` | `0.9625` | `0.8191` | `0.0755` | `0.1298` | `9.17%` | `0.0199` |
+| **`VISTA-Full V8.2` (per-cat 4K `[4,8,12]`, 2 ep)** | **`0.9473`** | **`0.9938`** ✅ | **`0.9500`** | **`0.2457`** | **`0.3732`** | `13.75%` | — |
+| **`VISTA-Edge` `resnet18` STFPM (256px, 39.1 ms P95)** | **`0.6517`** | **`0.9512`** | **`0.7734`** | **`0.0440`** | **`0.0787`** | — | — |
+| **`VISTA-Edge` `mobilenet_v3_small` STFPM (256px, 18.0 ms P95)** | **`0.6467`** | **`0.9387`** | **`0.7437`** | **`0.0401`** | **`0.0754`** | `20.42%` | — |
+
+> Paired 1,000-resample category-stratified bootstrap vs V8.1: `Stride7_Guided` improves IoU **`+0.0272`** (`P(A>B) = 1.000`, 95% CI `[+0.0087, +0.0499]`) and Dice **`+0.0337`** (`P(A>B) = 1.000`, 95% CI `[+0.0115, +0.0593]`). Cloud execution (`Colab G4` / `Kaggle T4x2`): **`BLOCKED_USER_SESSION_REQUIRED`** (`₹0` additional spend). External datasets (`MVTec AD`, `BTAD`, `MPDD`): **`BLOCKED`**. See all 27 reports starting with [`reports/V8_2_FINAL_VERIFICATION.md`](reports/V8_2_FINAL_VERIFICATION.md).
 
 ---
 

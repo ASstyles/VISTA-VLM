@@ -161,22 +161,51 @@ def get_model_info():
 
 @router.get("/tracks")
 def get_available_tracks():
-    """Lists V8.1 model tracks and any locally available checkpoints (metadata only)."""
+    """Lists V8.2 model tracks and any locally available checkpoints (metadata only)."""
+    ckpt_v82 = []
     ckpt_v81 = []
-    if os.path.isdir("checkpoints/v8_1"):
-        for root_d, _, files in os.walk("checkpoints/v8_1"):
-            for fn in sorted(files):
-                if fn.endswith((".ckpt", ".pt", ".pth")):
-                    ckpt_v81.append(os.path.relpath(os.path.join(root_d, fn)).replace("\\", "/"))
+    for folder, target in (("checkpoints/v8_2", ckpt_v82), ("checkpoints/v8_1", ckpt_v81)):
+        if os.path.isdir(folder):
+            for root_d, _, files in os.walk(folder):
+                for fn in sorted(files):
+                    if fn.endswith((".ckpt", ".pt", ".pth")):
+                        target.append(os.path.relpath(os.path.join(root_d, fn)).replace("\\", "/"))
     return JSONResponse(content={
         "version": vista_vlm.__version__,
         "tracks": [
-            {"id": "VISTA-Memory", "type": "non_parametric_memory_bank", "supports_adaptive_roi": True},
-            {"id": "VISTA-Full", "type": "learned_model_checkpoint", "supports_fpn_highres_skip": True, "supports_category_conditioning": True, "supports_lora": True},
+            {"id": "VISTA-Memory", "type": "non_parametric_memory_bank", "supports_adaptive_roi_v2": True, "supports_guided_filter": True, "supports_stride7": True},
+            {"id": "VISTA-Full", "type": "learned_model_checkpoint", "supports_fpn_highres_skip": True, "supports_category_conditioning": True, "supports_per_category_memory_banks": True, "supports_lora": True},
             {"id": "VISTA-Verify", "type": "optional_advisory_clip_verifier", "advisory_only": True},
+            {"id": "VISTA-Edge", "type": "pretrained_compact_student", "backbones": ["mobilenet_v3_small", "resnet18"]},
         ],
+        "local_v8_2_checkpoints": ckpt_v82,
         "local_v8_1_checkpoints": ckpt_v81,
     })
+
+
+@router.get("/research/metrics")
+def get_research_metrics_v8_2():
+    """Serves live machine-readable V8.2 research artifacts directly to Studio (zero mocked data)."""
+    payload = {"schema_version": vista_vlm.__version__, "available_artifacts": [], "artifacts": {}}
+    mapping = {
+        "environment": "experiments/v8_2/environment.json",
+        "track_a_localization": "experiments/v8_2/track_a_v8_2_localization_and_baselines.json",
+        "track_b_training": "experiments/v8_2/track_b_v8_2_unified_training.json",
+        "track_d_edge": "experiments/v8_2/track_d_vista_edge_v8_2.json",
+        "performance_cuda": "experiments/v8_2/inference_profile_cuda.json",
+        "performance_cpu": "experiments/v8_2/inference_profile_cpu.json",
+        "canonical_manifest_meta": "data/manifests/real/visa_v8_2_canonical_benchmark.json",
+    }
+    for key, fpath in mapping.items():
+        if os.path.isfile(fpath):
+            with open(fpath, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if key == "canonical_manifest_meta" and "samples" in data:
+                # Omit massive sample array for lightweight API payload
+                data = {k: v for k, v in data.items() if k not in ("samples", "test_sample_ids")}
+            payload["artifacts"][key] = data
+            payload["available_artifacts"].append(key)
+    return JSONResponse(content=payload)
 
 
 @router.get("/datasets/status")
@@ -436,6 +465,10 @@ def get_benchmark_results():
         with open(multi_track_file, "r") as f:
             results["multi_track_benchmark"] = json.load(f)
     for key, fpath in (
+        ("v8_2_localization", "experiments/v8_2/track_a_v8_2_localization_and_baselines.json"),
+        ("v8_2_unified_training", "experiments/v8_2/track_b_v8_2_unified_training.json"),
+        ("v8_2_vista_edge", "experiments/v8_2/track_d_vista_edge_v8_2.json"),
+        ("v8_2_perf_cuda", "experiments/v8_2/inference_profile_cuda.json"),
         ("v8_1_adaptive_roi", "experiments/v8_1/track_a_adaptive_roi_study.json"),
         ("v8_1_unified_training", "experiments/v8_1/track_b_unified_training.json"),
         ("v8_1_student_distillation", "experiments/v8_1/student_distillation.json"),
