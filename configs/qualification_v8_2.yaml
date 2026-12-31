@@ -1,0 +1,109 @@
+version: "8.2.0"
+title: "VISTA-VLM V8.2 Autonomous Research, Tiny-Defect & Canonical Benchmark Qualification"
+
+environment:
+  expected_python: ">=3.10,<3.13"
+  tested_ci_python: ["3.10", "3.11", "3.12"]
+  target_device: "auto"
+  zero_cost_max_spend_inr: 0
+
+splits:
+  protocol: "5partition"
+  canonical_benchmark_manifest: "data/manifests/real/visa_v8_2_canonical_benchmark.json"
+  official_source_note: "Subdivides official VisA split_csv/1cls.csv train & test pools into disjoint partitions (train, val_select, val_calibration, val_tuning, test). Canonical V8.2 manifest locks identical sample IDs across ALL model tracks."
+  seed: 42
+  val_calibration_ratio: 0.20
+  val_selection_ratio: 0.20
+  val_tuning_ratio: 0.20
+  strict_split_guard: true
+  historical_exposure_disclosure:
+    v7_4_ablation_categories: ["candle", "capsules", "pcb1"]
+    v7_4_to_v8_1_exposed_visa_categories:
+      - candle
+      - capsules
+      - cashew
+      - chewinggum
+      - fryum
+      - macaroni1
+      - macaroni2
+      - pcb1
+      - pcb2
+      - pcb3
+      - pcb4
+      - pipe_fryum
+    blind_external_status: "BLOCKED (MVTec AD/BTAD/MPDD require manual registration or unreachable legacy hosts)"
+
+tracks:
+  track_a_vista_memory:
+    enabled: true
+    type: "non_parametric_memory_bank"
+    backbone_model_id: "facebook/dinov2-small"
+    backbone_revision: "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+    backbone_sha256: "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1"
+    image_size: 518
+    layers: [4, 8, 12]
+    coreset_max_patches: 4000
+    k_neighbors: 3
+    neighbor_agg: "mean"
+    adaptive_roi_v2_enabled: true
+    guided_filter_enabled: true
+    shifted_grid_stride7_ablation: true
+    threshold_source: "val_select_and_val_tuning_only"
+
+  track_b_vista_full:
+    enabled: true
+    type: "learned_model_checkpoint"
+    backbone_model_id: "facebook/dinov2-small"
+    backbone_revision: "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+    image_size: 518
+    scoring_mode: "hybrid"
+    use_highres_skip: true
+    use_fpn_multiscale_skip: true
+    use_category_conditioning: true
+    use_per_category_memory_banks: true
+    memory_guide_layers: [4, 8, 12]
+    learnable_fusion_gate: true
+    unified_multi_category: true
+
+  track_c_vista_verify:
+    enabled: true
+    optional: true
+    advisory_only: true
+    model_id: "openai/clip-vit-base-patch16"
+    revision: "57c216476eefef5ab752ec549e440a49ae4ae5f3"
+    weights_sha256: "ec89c7b09c749a60aae3c9cd910516f24b58214a7df060b48962d14c469cfbf0"
+    prompt_selection_split: "val_select"
+
+  track_d_vista_edge:
+    enabled: true
+    type: "pretrained_compact_student"
+    backbones: ["resnet18", "mobilenet_v3_small"]
+    license: "BSD-3-Clause (torchvision official ImageNet-1K weights)"
+    method: "STFPM + multi-scale feature matching + optional teacher soft-map distillation"
+
+calibration:
+  method: "split_conformal_finite_sample"
+  target_false_alarm_rate: 0.05
+  selective_target_risk: 0.01
+  selective_confidence_level: 0.95
+  selective_min_coverage: 0.50
+  min_zero_failure_defects_for_bound: 299
+
+targets:
+  image_auroc: 0.98
+  pixel_auroc: 0.99
+  aupro: 0.96
+  iou: 0.60
+  dice: 0.75
+  false_alarm_rate_max: 0.05
+  tiny_defect_detection_recall: 0.80
+  tiny_defect_iou: 0.20
+  selective_fp_upper_bound_max: 0.01
+  track_a_p95_latency_ms_max: 100.0
+  track_b_p95_latency_ms_max: 150.0
+
+output:
+  experiments_dir: "experiments/v8_2"
+  reports_dir: "reports"
+  checkpoints_dir: "checkpoints/v8_2"
+  manifests_dir: "data/manifests"

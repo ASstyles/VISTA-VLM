@@ -375,9 +375,15 @@ class NominalMemoryBank:
         k_eff = min(self.k_neighbors, mem.shape[0])
 
         dist_maps = []
+        mem_f = mem.float() if mem.dtype in (torch.float16, torch.bfloat16) else mem
+        mem_nsq = (mem_f ** 2).sum(dim=1).unsqueeze(0)
         for b in range(B):
             p_b = patch_tokens[b]  # [N_patches, C]
-            dists = torch.cdist(p_b, mem, p=2.0)
+            q_f = p_b.float() if p_b.dtype in (torch.float16, torch.bfloat16) else p_b
+            # Fast GEMM squared Euclidean distance (numerically clamped) — replaces slower torch.cdist()
+            q_nsq = (q_f ** 2).sum(dim=1, keepdim=True)
+            d_sq = torch.clamp(q_nsq + mem_nsq - 2.0 * (q_f @ mem_f.T), min=0.0)
+            dists = torch.sqrt(d_sq)
             topk_dists, _ = torch.topk(dists, k=k_eff, dim=1, largest=False)
 
             if self.neighbor_aggregation == "1nn" or k_eff == 1:
@@ -397,8 +403,8 @@ class NominalMemoryBank:
         # Reference-calibrated scaling: uses FIXED normal training distribution.
         # V7.3 default 'exp_monotonic' avoids flat clamping at 1.0 when pretrained
         # DINOv2 anomaly distances exceed ref_p99 by 3-6x.
-        ref_min = self.ref_stats["min"]
-        scale_range = max(1e-6, self.ref_stats["scale_range"])
+        ref_min = float(self.ref_stats.get("min", 0.0))
+        scale_range = max(1e-6, float(self.ref_stats.get("scale_range", 1.0)))
         if self.calibration_mode == "linear_clamp":
             calibrated_map = torch.clamp((raw_dist_map - ref_min) / scale_range, 0.0, 1.0)
         else:

@@ -279,6 +279,7 @@ class VISTAAnomalyModel(nn.Module):
         k_neighbors: int = 3,
         neighbor_aggregation: str = "mean",
         memory_l2_normalize: bool = True,
+        memory_guide_layers: Optional[List[int]] = None,
         pretrained: bool = True,
         backbone_revision: Optional[str] = None,
         backbone_local_path: Optional[str] = None,
@@ -298,6 +299,8 @@ class VISTAAnomalyModel(nn.Module):
         self.pretrained = pretrained
         self.memory_fusion_weight = memory_fusion_weight
         self.memory_l2_normalize = memory_l2_normalize
+        # V8.2: support full [0,1,2] multi-layer memory guide (1152-d) or legacy [0,1] (768-d)
+        self.memory_guide_layers = list(memory_guide_layers) if memory_guide_layers is not None else [0, 1]
         self.category = category
         self.state = ModelState.UNINITIALIZED
 
@@ -442,12 +445,14 @@ class VISTAAnomalyModel(nn.Module):
             for batch in normal_loader:
                 imgs = batch["image"].to(device)
                 feat_dict = self.encoder(imgs)
-                p4 = feat_dict["patch_features"][0]
-                p8 = feat_dict["patch_features"][1]
-                if self.memory_l2_normalize:
-                    p4 = F.normalize(p4, p=2.0, dim=1)
-                    p8 = F.normalize(p8, p=2.0, dim=1)
-                p_cat = torch.cat([p4, p8], dim=1)  # [B, 2*embed_dim, gh, gw]
+                sel = []
+                for li in self.memory_guide_layers:
+                    if li < len(feat_dict["patch_features"]):
+                        p_l = feat_dict["patch_features"][li]
+                        if self.memory_l2_normalize:
+                            p_l = F.normalize(p_l, p=2.0, dim=1)
+                        sel.append(p_l)
+                p_cat = torch.cat(sel, dim=1)  # [B, k*embed_dim, gh, gw]
                 B, C, gh, gw = p_cat.shape
                 tokens = p_cat.permute(0, 2, 3, 1).reshape(-1, C)
                 patch_list.append(tokens.cpu())
@@ -477,12 +482,19 @@ class VISTAAnomalyModel(nn.Module):
         if not self.nominal_memory.is_fitted or len(patch_feats) < 2:
             return None, None, None
 
-        p4 = patch_feats[0]
-        p8 = patch_feats[1]
-        if self.memory_l2_normalize:
-            p4 = F.normalize(p4, p=2.0, dim=1)
-            p8 = F.normalize(p8, p=2.0, dim=1)
-        p_cat = torch.cat([p4, p8], dim=1)  # [B, 2*embed_dim, gh, gw]
+        sel = []
+        for li in self.memory_guide_layers:
+            if li < len(patch_feats):
+                p_l = patch_feats[li]
+                if self.memory_l2_normalize:
+                    p_l = F.normalize(p_l, p=2.0, dim=1)
+                sel.append(p_l)
+        p_cat = torch.cat(sel, dim=1)  # [B, k*embed_dim, gh, gw]
+        # Guard against dimension mismatch with legacy 2-layer memory banks
+        if self.nominal_memory.patches is not None and p_cat.shape[1] != self.nominal_memory.patches.shape[1]:
+            p4 = F.normalize(patch_feats[0], p=2.0, dim=1) if self.memory_l2_normalize else patch_feats[0]
+            p8 = F.normalize(patch_feats[1], p=2.0, dim=1) if self.memory_l2_normalize else patch_feats[1]
+            p_cat = torch.cat([p4, p8], dim=1)
         B, C, gh, gw = p_cat.shape
         patches = p_cat.permute(0, 2, 3, 1).reshape(B, gh * gw, C)
 
@@ -668,11 +680,10 @@ class VISTAAnomalyModel(nn.Module):
                     aux_losses.append(self.focal_loss(aux_log.float(), aux_target))
                 loss_aux = sum(aux_losses) / len(aux_losses)
 
-            # 4. Image-level anomaly classification loss (safe FP32 clamp)
-            loss_img = self.img_bce_loss(
-                image_score.float().clamp(1e-6, 1.0 - 1e-6),
-                target_label.float(),
-            )
+            # 4. Image-level anomaly classification loss (safe FP32 NaN/clamp guard for BF16/LoRA)
+            img_p_safe = torch.nan_to_num(image_score.float(), nan=0.5, posinf=1.0, neginf=0.0).clamp(1e-6, 1.0 - 1e-6)
+            img_y_safe = torch.nan_to_num(target_label.float(), nan=0.0, posinf=1.0, neginf=0.0).clamp(0.0, 1.0)
+            loss_img = self.img_bce_loss(img_p_safe, img_y_safe)
 
             loss_total = (
                 loss_seg

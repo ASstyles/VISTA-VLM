@@ -81,7 +81,7 @@ export const App: React.FC = () => {
           review_reason: 'Backend API unreachable. No live model inference executed — route to human inspection.'
         },
         execution_time_ms: 0,
-        model_version: '8.1.0-offline',
+        model_version: '8.2.0-offline',
         model_track: 'unavailable',
         backbone_weights_status: 'unavailable',
         clip_verification_status: 'unavailable',

@@ -685,6 +685,7 @@ class VISTAFullDetector(nn.Module):
         num_categories: int = 13,
         category_embed_dim: int = 32,
         learnable_fusion_gate: bool = True,
+        memory_guide_layers: Optional[List[int]] = None,
         category: str = "generic",
     ):
         super().__init__()
@@ -694,6 +695,7 @@ class VISTAFullDetector(nn.Module):
         self.learnable_fusion_gate = bool(learnable_fusion_gate)
         self.num_categories = int(num_categories)
         self.lora_enabled = False
+        self._category_memory_banks: Dict[int, Tuple[torch.Tensor, Dict[str, float]]] = {}
 
         self.core = VISTAAnomalyModel(
             image_size=image_size,
@@ -702,6 +704,7 @@ class VISTAFullDetector(nn.Module):
             backbone_offline_only=backbone_offline_only,
             scoring_mode=scoring_mode,
             memory_fusion_weight=memory_fusion_weight,
+            memory_guide_layers=memory_guide_layers,
             category=category,
         )
 
@@ -753,6 +756,35 @@ class VISTAFullDetector(nn.Module):
         self.lora_enabled = n > 0
         return n
 
+    def register_category_memory_bank(
+        self,
+        cat_idx: int,
+        patches: torch.Tensor,
+        ref_stats: Dict[str, float],
+    ) -> None:
+        """
+        V8.2: Registers a dedicated per-category memory bank (e.g. 4,000 patches/cat
+        for full [4,8,12] DINOv2) so unified multi-category VISTA-Full never degrades
+        by cramming 12 categories into one 2,000-patch bank.
+        """
+        self._category_memory_banks[int(cat_idx)] = (patches.detach().cpu(), dict(ref_stats))
+
+    def _activate_category_memory(self, cat_idx: int) -> None:
+        if cat_idx in self._category_memory_banks:
+            mem_t, r_stats = self._category_memory_banks[cat_idx]
+            dev = next(self.parameters()).device
+            self.core.nominal_memory.patches = mem_t.to(dev)
+            self.core.nominal_memory.ref_stats = r_stats
+            self.core.nominal_memory.feature_dim = int(mem_t.shape[1])
+
+    def _select_memory_for_batch(self, category_ids: Optional[torch.Tensor]) -> None:
+        if category_ids is None or not self._category_memory_banks:
+            return
+        # For batch_size=1 or homogeneous category batch, swap cleanly to category's own bank
+        uniq = torch.unique(category_ids)
+        if uniq.numel() == 1:
+            self._activate_category_memory(int(uniq.item()))
+
     @property
     def encoder(self):
         return self.core.encoder
@@ -781,6 +813,8 @@ class VISTAFullDetector(nn.Module):
         return_aux: bool = False,
         category_ids: Optional[torch.Tensor] = None,
     ) -> Dict[str, Any]:
+        # V8.2: Activate dedicated per-category memory bank when registered
+        self._select_memory_for_batch(category_ids)
         out = self.core(x, return_aux=return_aux)
         pixel_logits = out["pixel_logits"]
         H, W = x.shape[-2:]

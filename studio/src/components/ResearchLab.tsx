@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AblationVariant, FewShotPoint } from '../types';
+import { LiveV82ResearchPanel } from './LiveV82ResearchPanel';
 import { 
   FlaskConical, Cpu, Layers, GitBranch, ArrowUpRight, BarChart2, 
   CheckCircle2, Zap, ShieldAlert, Wrench, Sparkles, Calculator,
@@ -155,6 +156,7 @@ export const ResearchLab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <LiveV82ResearchPanel />
       {/* Top Banner */}
       <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
         <div>
